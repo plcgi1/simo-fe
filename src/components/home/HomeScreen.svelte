@@ -1,23 +1,39 @@
 <script lang="ts">
   import { simonTaskStore } from '../../stores/simonTaskStore.svelte';
   import { breathingStore } from '../../stores/breathingStore.svelte';
+  import { trainingStore } from '../../stores/trainingStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
   import { BREATHING_PRACTICES } from '../../types/breathing';
+  import { TRAININGS } from '../../types/training';
   import SimonTask from './SimonTask.svelte';
   import SimonResult from './SimonResult.svelte';
   import BreathingLauncher from './BreathingLauncher.svelte';
   import BreathingTimer from './BreathingTimer.svelte';
+  import TrainingLauncher from './TrainingLauncher.svelte';
+  import TrainingDetail from './TrainingDetail.svelte';
+  import TrainingRunner from './TrainingRunner.svelte';
 
   const t = $derived(localeStore.t);
   const simonPhase = $derived(simonTaskStore.phase);
   const breathingPhase = $derived(breathingStore.sessionPhase);
+  const trainingPhase = $derived(trainingStore.phase);
 
-  const showSimonTask = $derived(
-    simonPhase === 'fixation' || simonPhase === 'stimulus' || simonPhase === 'feedback'
+  const showTraining = $derived(
+    trainingPhase === 'preSimonPrompt' ||
+    trainingPhase === 'preSimon' ||
+    trainingPhase === 'running' ||
+    trainingPhase === 'transition' ||
+    trainingPhase === 'postSimonPrompt' ||
+    trainingPhase === 'postSimon' ||
+    trainingPhase === 'summary'
   );
-  const showSimonResult = $derived(simonPhase === 'finished');
+  const showTrainingDetail = $derived(trainingPhase === 'detail');
+  const showSimonTask = $derived(
+    !showTraining && (simonPhase === 'fixation' || simonPhase === 'stimulus' || simonPhase === 'feedback')
+  );
+  const showSimonResult = $derived(!showTraining && simonPhase === 'finished');
   const showBreathingTimer = $derived(
-    breathingPhase === 'active' || breathingPhase === 'paused' || breathingPhase === 'completed'
+    !showTraining && (breathingPhase === 'active' || breathingPhase === 'paused' || breathingPhase === 'completed')
   );
 
   function handleStartSimon() {
@@ -25,12 +41,16 @@
   }
 </script>
 
-{#if showSimonTask}
+{#if showTraining}
+  <TrainingRunner />
+{:else if showSimonTask}
   <SimonTask />
 {:else if showSimonResult}
   <SimonResult />
 {:else if showBreathingTimer}
   <BreathingTimer />
+{:else if showTrainingDetail}
+  <TrainingDetail />
 {:else}
   <div class="home-screen">
     <div class="container">
@@ -50,6 +70,9 @@
         </div>
         <div class="simon-start">▶</div>
       </button>
+
+      <!-- Trainings -->
+      <TrainingLauncher trainings={TRAININGS} />
 
       <!-- Breathing practices -->
       <BreathingLauncher practices={BREATHING_PRACTICES} />

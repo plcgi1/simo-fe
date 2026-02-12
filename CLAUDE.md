@@ -312,3 +312,86 @@ more.{title, subtitle, placeholder}
 - Ветка разработки: `development`
 - Продакшн: `main`
 - Это отдельный git-репозиторий внутри монорепо simo
+
+## Тренировки
+
+Тренировка — упорядоченный набор практик, которые пользователь проходит последовательно. Типы практик в будущем: дыхательные, текстовые, таймер
+Задача тренировки — помочь пользователю развить навык (например, дыхательные практики для снижения стресса) - и перед и после тренировки опционально пройти тест Симона - чтобы увидеть результат от практики в действии
+
+Структура данных
+```
+src/types/training.ts (новый файл)
+
+type PracticeType = 'breathing' | 'text' | 'timer' // расширяемо
+
+interface TrainingPractice {
+  type: PracticeType
+  breathingSlug?: string       // ссылка на BREATHING_PRACTICES по slug
+  settingsIndex?: number       // индекс настроек (по умолчанию 0)
+}
+
+interface Training {
+  slug: string
+  icon: string
+  sortBy: number
+  type: 'free' | 'premium'
+  practices: TrainingPractice[]
+}
+```
+Начальные данные — TRAININGS константа в training.ts
+
+Пример тренировки:
+```     
+export const TRAININGS: Training[] = [
+  {
+    slug: 'morning-calm',
+    icon: '🌅',
+    sortBy: 1,
+    type: 'free',
+    practices: [
+      { type: 'breathing', breathingSlug: 'box-breathing', settingsIndex: 0 },
+      { type: 'breathing', breathingSlug: '4-7-8-breathing', settingsIndex: 0 },
+    ]
+  }
+]
+```
+
+## Практики
+
+Практика — конкретная задача, которую выполняет пользователь. В будущем: дыхательные практики, текстовые практики, таймер
+
+Структура данных
+```
+src/types/practice.ts (новый файл)
+
+interface BreathingPractice {
+  slug: string
+  icon: string
+  sortBy: number
+  type: 'free' | 'premium'
+  settings: BreathingSettings[]
+}
+
+interface BreathingSettings {
+  duration: number // длительность в секундах
+  // другие настройки дыхательной практики
+}
+```
+
+Начальные данные — BREATHING_PRACTICES константа в practice.ts
+
+Пример практики:
+```     
+export const BREATHING_PRACTICES: BreathingPractice[] = [
+  {
+    slug: 'box-breathing',
+    icon: '🟩',
+    sortBy: 1,
+    type: 'free',
+    settings: [
+      { duration: 30 },
+      { duration: 60 },
+      { duration: 90 }
+    ]
+  }
+]
