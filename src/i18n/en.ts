@@ -75,6 +75,8 @@ export const en: Translations = {
     of: 'of',
     simonBeforeTitle: 'Simon Task',
     simonBeforeDesc: 'Measure your reaction before training',
+    simonBeforeDescPractice: 'Measure your reaction before the practice',
+    practiceDone: 'Practice done!',
     takeTest: 'Take test',
     skip: 'Skip',
     trainingDone: 'Training done!',

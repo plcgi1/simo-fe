@@ -73,6 +73,8 @@ export const ru = {
     of: 'из',
     simonBeforeTitle: 'Тест Симона',
     simonBeforeDesc: 'Измерьте реакцию перед тренировкой',
+    simonBeforeDescPractice: 'Измерьте реакцию перед практикой',
+    practiceDone: 'Практика пройдена!',
     takeTest: 'Пройти тест',
     skip: 'Пропустить',
     trainingDone: 'Тренировка пройдена!',
