@@ -1,0 +1,169 @@
+<script lang="ts">
+  import { simonTaskStore } from '../../stores/simonTaskStore.svelte';
+  import { breathingStore } from '../../stores/breathingStore.svelte';
+  import { localeStore } from '../../stores/localeStore.svelte';
+  import { BREATHING_PRACTICES } from '../../types/breathing';
+  import SimonTask from './SimonTask.svelte';
+  import SimonResult from './SimonResult.svelte';
+  import BreathingLauncher from './BreathingLauncher.svelte';
+  import BreathingTimer from './BreathingTimer.svelte';
+
+  const t = $derived(localeStore.t);
+  const simonPhase = $derived(simonTaskStore.phase);
+  const breathingPhase = $derived(breathingStore.sessionPhase);
+
+  const showSimonTask = $derived(
+    simonPhase === 'fixation' || simonPhase === 'stimulus' || simonPhase === 'feedback'
+  );
+  const showSimonResult = $derived(simonPhase === 'finished');
+  const showBreathingTimer = $derived(
+    breathingPhase === 'active' || breathingPhase === 'paused' || breathingPhase === 'completed'
+  );
+
+  function handleStartSimon() {
+    simonTaskStore.startSession();
+  }
+</script>
+
+{#if showSimonTask}
+  <SimonTask />
+{:else if showSimonResult}
+  <SimonResult />
+{:else if showBreathingTimer}
+  <BreathingTimer />
+{:else}
+  <div class="home-screen">
+    <div class="container">
+      <div class="header">
+        <h1 class="title">Simo</h1>
+        <p class="subtitle">{t.home.subtitle}</p>
+      </div>
+
+      <!-- Simon Task card -->
+      <button class="simon-card" onclick={handleStartSimon}>
+        <div class="simon-visual">
+          <div class="simon-circle"></div>
+        </div>
+        <div class="simon-info">
+          <h2 class="simon-title">{t.home.simonTitle}</h2>
+          <p class="simon-desc">{t.home.simonDesc}</p>
+        </div>
+        <div class="simon-start">▶</div>
+      </button>
+
+      <!-- Breathing practices -->
+      <BreathingLauncher practices={BREATHING_PRACTICES} />
+    </div>
+  </div>
+{/if}
+
+<style>
+  .home-screen {
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 20px 20px 100px;
+    color: white;
+  }
+
+  .container {
+    max-width: 428px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .header {
+    text-align: center;
+    padding-top: 12px;
+  }
+
+  .title {
+    font-size: 32px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #64ccff, #7877c6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin: 0 0 4px;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.5);
+    margin: 0;
+  }
+
+  .simon-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: white;
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+    width: 100%;
+  }
+
+  .simon-card:active {
+    background: rgba(255, 255, 255, 0.08);
+    transform: scale(0.98);
+  }
+
+  .simon-visual {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: rgba(0, 230, 138, 0.1);
+    border: 1px solid rgba(0, 230, 138, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .simon-circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #00e68a;
+    box-shadow: 0 0 20px rgba(0, 230, 138, 0.5);
+  }
+
+  .simon-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .simon-title {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+
+  .simon-desc {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.5);
+    margin: 0;
+    line-height: 1.4;
+  }
+
+  .simon-start {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #64ccff, #7877c6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 20px rgba(100, 204, 255, 0.3);
+  }
+</style>
