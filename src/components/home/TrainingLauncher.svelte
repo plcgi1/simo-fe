@@ -1,14 +1,16 @@
 <script lang="ts">
   import type { Training } from '../../types/training';
+  import type { BreathingPractice } from '../../types/breathing';
   import { getBreathingPractice, getTrainingEstimatedSeconds } from '../../types/training';
   import { trainingStore } from '../../stores/trainingStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
 
   interface Props {
     trainings: Training[];
+    practices: BreathingPractice[];
   }
 
-  let { trainings }: Props = $props();
+  let { trainings, practices }: Props = $props();
 
   const t = $derived(localeStore.t);
 
@@ -20,7 +22,7 @@
     return training.practices
       .map(tp => {
         if (tp.type === 'breathing' && tp.breathingSlug) {
-          return getBreathingPractice(tp.breathingSlug)?.icon ?? '';
+          return getBreathingPractice(tp.breathingSlug, practices)?.icon ?? '';
         }
         return '';
       })
@@ -28,7 +30,7 @@
   }
 
   function formatEstimatedTime(training: Training): string {
-    const seconds = getTrainingEstimatedSeconds(training);
+    const seconds = getTrainingEstimatedSeconds(training, practices);
     const minutes = Math.ceil(seconds / 60);
     return `~${minutes} ${t.training.min}`;
   }

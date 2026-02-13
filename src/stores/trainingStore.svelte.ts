@@ -1,7 +1,7 @@
 import type { Training } from '../types/training';
 import type { BreathingPractice } from '../types/breathing';
 import type { SimonSessionResult } from '../types/simon';
-import { getBreathingPractice } from '../types/training';
+import { fetchBreathingPracticeBySlug } from '../services/api';
 import { breathingStore } from './breathingStore.svelte';
 import { simonTaskStore } from './simonTaskStore.svelte';
 
@@ -91,12 +91,12 @@ function createTrainingStore() {
     startCurrentPractice();
   }
 
-  function startCurrentPractice() {
+  async function startCurrentPractice() {
     const practice = currentTraining?.practices[currentPracticeIndex];
     if (!practice) return;
 
     if (practice.type === 'breathing' && practice.breathingSlug) {
-      const bp = getBreathingPractice(practice.breathingSlug);
+      const bp = await fetchBreathingPracticeBySlug(practice.breathingSlug);
       if (bp) {
         breathingStore.start(bp, practice.settingsIndex ?? 0);
       }

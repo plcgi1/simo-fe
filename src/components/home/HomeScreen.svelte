@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { simonTaskStore } from '../../stores/simonTaskStore.svelte';
   import { breathingStore } from '../../stores/breathingStore.svelte';
   import { trainingStore } from '../../stores/trainingStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
-  import { BREATHING_PRACTICES } from '../../types/breathing';
-  import { TRAININGS } from '../../types/training';
+  import { fetchBreathingPractices, fetchTrainings } from '../../services/api';
+  import type { BreathingPractice } from '../../types/breathing';
+  import type { Training } from '../../types/training';
   import SimonTask from './SimonTask.svelte';
   import SimonResult from './SimonResult.svelte';
   import BreathingLauncher from './BreathingLauncher.svelte';
@@ -12,6 +14,16 @@
   import TrainingLauncher from './TrainingLauncher.svelte';
   import TrainingDetail from './TrainingDetail.svelte';
   import TrainingRunner from './TrainingRunner.svelte';
+
+  let trainings = $state<Training[]>([]);
+  let practices = $state<BreathingPractice[]>([]);
+
+  onMount(async () => {
+    [trainings, practices] = await Promise.all([
+      fetchTrainings(),
+      fetchBreathingPractices(),
+    ]);
+  });
 
   const t = $derived(localeStore.t);
   const simonPhase = $derived(simonTaskStore.phase);
@@ -55,7 +67,10 @@
   <div class="home-screen">
     <div class="container">
       <div class="header">
-        <h1 class="title">Simo</h1>
+        <div class="header-logo">
+          <img src="/icon-512-512.png" alt="Simo" class="header-icon" />
+          <h1 class="title">Simo</h1>
+        </div>
         <p class="subtitle">{t.home.subtitle}</p>
       </div>
 
@@ -72,10 +87,10 @@
       </button>
 
       <!-- Trainings -->
-      <TrainingLauncher trainings={TRAININGS} />
+      <TrainingLauncher {trainings} {practices} />
 
       <!-- Breathing practices -->
-      <BreathingLauncher practices={BREATHING_PRACTICES} />
+      <BreathingLauncher {practices} />
     </div>
   </div>
 {/if}
@@ -99,6 +114,19 @@
   .header {
     text-align: center;
     padding-top: 12px;
+  }
+
+  .header-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .header-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
   }
 
   .title {

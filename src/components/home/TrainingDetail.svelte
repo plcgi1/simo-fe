@@ -1,7 +1,16 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { trainingStore } from '../../stores/trainingStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
   import { getBreathingPractice, getTrainingEstimatedSeconds } from '../../types/training';
+  import { fetchBreathingPractices } from '../../services/api';
+  import type { BreathingPractice } from '../../types/breathing';
+
+  let practices = $state<BreathingPractice[]>([]);
+
+  onMount(async () => {
+    practices = await fetchBreathingPractices();
+  });
 
   const t = $derived(localeStore.t);
   const training = $derived(trainingStore.currentTraining);
@@ -10,11 +19,11 @@
   );
 
   const estimatedMinutes = $derived(
-    training ? Math.ceil(getTrainingEstimatedSeconds(training) / 60) : 0
+    training ? Math.ceil(getTrainingEstimatedSeconds(training, practices) / 60) : 0
   );
 
   function formatSettings(slug: string, settingsIndex: number): string {
-    const bp = getBreathingPractice(slug);
+    const bp = getBreathingPractice(slug, practices);
     if (!bp) return '';
     const s = bp.settings[settingsIndex ?? 0];
     const parts: string[] = [];
@@ -50,7 +59,7 @@
       <div class="practice-list">
         {#each training.practices as tp, i}
           {#if tp.type === 'breathing' && tp.breathingSlug}
-            {@const bp = getBreathingPractice(tp.breathingSlug)}
+            {@const bp = getBreathingPractice(tp.breathingSlug, practices)}
             {#if bp}
               <div class="practice-item">
                 <div class="practice-number">{i + 1}</div>

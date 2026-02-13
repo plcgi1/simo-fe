@@ -208,9 +208,9 @@
 
   .zone {
     flex: 1;
-    background: rgba(255, 255, 255, 0.03);
+    background: rgba(255, 255, 255, 0.15);
     border: none;
-    color: rgba(255, 255, 255, 0.2);
+    color: rgba(255, 255, 255, 0.6);
     font-size: 14px;
     cursor: pointer;
     display: flex;
@@ -221,7 +221,7 @@
   }
 
   .zone:not(:disabled):active {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.25);
   }
 
   .zone:disabled {
@@ -234,7 +234,7 @@
 
   .zone-divider {
     width: 1px;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, .3);
   }
 
   .zone-hint {
