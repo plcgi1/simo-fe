@@ -59,6 +59,22 @@ export const en: Translations = {
         name: 'Relaxation 4-7-8',
         desc: 'Technique for falling asleep and deep relaxation.',
       },
+      'wim-hof-breathing': {
+        name: 'Wim Hof Energy',
+        desc: 'Rapid deep breathing for a powerful energy boost and enhanced focus.',
+      },
+      'coherent-breathing': {
+        name: 'Coherent',
+        desc: '5.5 breaths per minute — the gold standard for maximum heart rate variability (HRV).',
+      },
+      'relaxing-4-6': {
+        name: 'Relaxation 4-6',
+        desc: 'Extended exhale activates the vagus nerve. Gentle tension relief.',
+      },
+      'cyclic-sighing': {
+        name: 'Cyclic Sighing',
+        desc: 'Stanford method. Exhale twice as long as inhale — proven best way to reduce stress in 5 minutes.',
+      },
     },
   },
   training: {
@@ -96,6 +112,14 @@ export const en: Translations = {
       'morning-calm': {
         name: 'Morning Calm',
         desc: 'A combination of breathing techniques for a calm start to the day.',
+      },
+      'morning-focus': {
+        name: 'Morning Focus',
+        desc: 'Activation → balance → tuning. Three techniques for peak morning productivity.',
+      },
+      'evening-recovery': {
+        name: 'Evening Recovery',
+        desc: 'Gentle relaxation → stress relief → sleep preparation. Three techniques for quality rest.',
       },
     },
   },

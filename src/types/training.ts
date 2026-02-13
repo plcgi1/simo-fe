@@ -45,4 +45,26 @@ export const TRAININGS: Training[] = [
       { type: 'breathing', breathingSlug: '4-7-8-breathing', settingsIndex: 0 },
     ],
   },
+  {
+    slug: 'morning-focus',
+    icon: '☀️',
+    sortBy: 2,
+    type: 'free',
+    practices: [
+      { type: 'breathing', breathingSlug: 'wim-hof-breathing', settingsIndex: 0 },
+      { type: 'breathing', breathingSlug: 'box-breathing', settingsIndex: 0 },
+      { type: 'breathing', breathingSlug: 'coherent-breathing', settingsIndex: 0 },
+    ],
+  },
+  {
+    slug: 'evening-recovery',
+    icon: '🌙',
+    sortBy: 3,
+    type: 'free',
+    practices: [
+      { type: 'breathing', breathingSlug: 'relaxing-4-6', settingsIndex: 0 },
+      { type: 'breathing', breathingSlug: 'cyclic-sighing', settingsIndex: 0 },
+      { type: 'breathing', breathingSlug: '4-7-8-breathing', settingsIndex: 0 },
+    ],
+  },
 ];
