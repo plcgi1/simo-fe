@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { simonTaskStore } from '../../stores/simonTaskStore.svelte';
   import { breathingStore } from '../../stores/breathingStore.svelte';
+  import { antisaccadeStore } from '../../stores/antisaccadeStore.svelte';
   import { trainingStore } from '../../stores/trainingStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
   import { fetchBreathingPractices, fetchTrainings } from '../../services/api';
@@ -9,6 +10,8 @@
   import type { Training } from '../../types/training';
   import SimonTask from './SimonTask.svelte';
   import SimonResult from './SimonResult.svelte';
+  import AntisaccadeTask from './AntisaccadeTask.svelte';
+  import AntisaccadeResult from './AntisaccadeResult.svelte';
   import BreathingLauncher from './BreathingLauncher.svelte';
   import BreathingTimer from './BreathingTimer.svelte';
   import TrainingLauncher from './TrainingLauncher.svelte';
@@ -28,6 +31,7 @@
   const t = $derived(localeStore.t);
   const simonPhase = $derived(simonTaskStore.phase);
   const breathingPhase = $derived(breathingStore.sessionPhase);
+  const antisaccadePhase = $derived(antisaccadeStore.phase);
   const trainingPhase = $derived(trainingStore.phase);
 
   const showTraining = $derived(
@@ -44,6 +48,10 @@
     !showTraining && (simonPhase === 'fixation' || simonPhase === 'stimulus' || simonPhase === 'feedback')
   );
   const showSimonResult = $derived(!showTraining && simonPhase === 'finished');
+  const showAntisaccadeTask = $derived(
+    !showTraining && (antisaccadePhase === 'fixation' || antisaccadePhase === 'stimulus' || antisaccadePhase === 'feedback')
+  );
+  const showAntisaccadeResult = $derived(!showTraining && antisaccadePhase === 'finished');
   const showBreathingTimer = $derived(
     !showTraining && (breathingPhase === 'active' || breathingPhase === 'paused' || breathingPhase === 'completed')
   );
@@ -57,8 +65,12 @@
   <TrainingRunner />
 {:else if showSimonTask}
   <SimonTask />
+{:else if showAntisaccadeTask}
+  <AntisaccadeTask />
 {:else if showSimonResult}
   <SimonResult />
+{:else if showAntisaccadeResult}
+  <AntisaccadeResult />
 {:else if showBreathingTimer}
   <BreathingTimer />
 {:else if showTrainingDetail}

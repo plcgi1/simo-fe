@@ -1,8 +1,7 @@
 import type { Training } from '../types/training';
 import type { BreathingPractice } from '../types/breathing';
 import type { SimonSessionResult } from '../types/simon';
-import { fetchBreathingPracticeBySlug } from '../services/api';
-import { breathingStore } from './breathingStore.svelte';
+import { PracticeFactory } from '../services/practiceFactory';
 import { simonTaskStore } from './simonTaskStore.svelte';
 
 export type SessionMode = 'training' | 'practice';
@@ -95,17 +94,15 @@ function createTrainingStore() {
     const practice = currentTraining?.practices[currentPracticeIndex];
     if (!practice) return;
 
-    if (practice.type === 'breathing' && practice.breathingSlug) {
-      const bp = await fetchBreathingPracticeBySlug(practice.breathingSlug);
-      if (bp) {
-        breathingStore.start(bp, practice.settingsIndex ?? 0);
-      }
-    }
+    await PracticeFactory.start(practice);
   }
 
   function onPracticeComplete() {
     completedCount++;
-    breathingStore.reset();
+    const practice = currentTraining?.practices[currentPracticeIndex];
+    if (practice) {
+      PracticeFactory.reset(practice.type);
+    }
 
     if (currentPracticeIndex >= totalPractices - 1) {
       phase = 'postSimonPrompt';
@@ -136,7 +133,10 @@ function createTrainingStore() {
   }
 
   function stop() {
-    breathingStore.reset();
+    const practice = currentTraining?.practices[currentPracticeIndex];
+    if (practice) {
+      PracticeFactory.stop(practice.type);
+    }
     simonTaskStore.reset();
     reset();
   }

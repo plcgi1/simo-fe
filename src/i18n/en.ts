@@ -20,8 +20,18 @@ export const en: Translations = {
     hintRight: 'RED ▶',
     instruction: 'Tap the side matching the color: green — left, red — right',
   },
+  antisaccade: {
+    title: 'Antisaccade Task',
+    ms: 'ms',
+    missed: 'Missed',
+    incorrect: 'Incorrect',
+    hintLeft: 'Left',
+    hintRight: 'Right',
+    instruction: 'When the symbol flashes, tap the opposite side',
+  },
   result: {
     title: 'Results',
+    antisaccadeTitle: 'Antisaccade Results',
     accuracy: 'accuracy',
     avgRt: 'Avg RT, ms',
     congruent: 'Congruent, ms',
@@ -120,6 +130,10 @@ export const en: Translations = {
       'evening-recovery': {
         name: 'Evening Recovery',
         desc: 'Gentle relaxation → stress relief → sleep preparation. Three techniques for quality rest.',
+      },
+      'cognitive-control': {
+        name: 'Cognitive Control',
+        desc: 'Inhibitory control training through antisaccade tasks and breathing. Suppress impulsive reactions.',
       },
     },
   },

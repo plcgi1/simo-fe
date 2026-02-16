@@ -1,11 +1,13 @@
 <script lang="ts">
   import { trainingStore } from '../../stores/trainingStore.svelte';
   import { breathingStore } from '../../stores/breathingStore.svelte';
+  import { antisaccadeStore } from '../../stores/antisaccadeStore.svelte';
   import { simonTaskStore } from '../../stores/simonTaskStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
   import { getBreathingPractice } from '../../types/training';
   import SimonTask from './SimonTask.svelte';
   import BreathingTimer from './BreathingTimer.svelte';
+  import AntisaccadeTask from './AntisaccadeTask.svelte';
 
   const t = $derived(localeStore.t);
   const phase = $derived(trainingStore.phase);
@@ -22,9 +24,19 @@
   const hasPreSimon = $derived(trainingStore.hasPreSimon);
   const hasPostSimon = $derived(trainingStore.hasPostSimon);
   const hasBothSimon = $derived(trainingStore.hasBothSimon);
+  const currentPractice = $derived(trainingStore.currentPractice);
 
   const breathingPhase = $derived(breathingStore.sessionPhase);
+  const antisaccadePhase = $derived(antisaccadeStore.phase);
   const simonPhase = $derived(simonTaskStore.phase);
+
+  // Определяем какой компонент показывать
+  const showBreathing = $derived(
+    phase === 'running' && currentPractice?.type === 'breathing' && breathingPhase !== 'completed'
+  );
+  const showAntisaccade = $derived(
+    phase === 'running' && currentPractice?.type === 'antisaccade' && antisaccadePhase !== 'finished'
+  );
 
   const sessionName = $derived(
     isPracticeMode && singlePractice
@@ -68,6 +80,20 @@
     }
   });
 
+  // Detect antisaccade practice completion
+  $effect(() => {
+    if (phase === 'running' && antisaccadePhase === 'finished') {
+      trainingStore.onPracticeComplete();
+    }
+  });
+
+  // Detect user closing AntisaccadeTask (pressing ✕)
+  $effect(() => {
+    if (phase === 'running' && antisaccadePhase === 'idle') {
+      trainingStore.stop();
+    }
+  });
+
   function getNextPracticeName(): string {
     if (!training) return '';
     const nextIndex = practiceIndex + 1;
@@ -75,6 +101,8 @@
     if (next?.type === 'breathing' && next.breathingSlug) {
       const bp = getBreathingPractice(next.breathingSlug);
       if (bp) return t.breathing.practices[bp.slug]?.name ?? bp.slug;
+    } else if (next?.type === 'antisaccade') {
+      return t.antisaccade.title;
     }
     return '';
   }
@@ -86,6 +114,8 @@
     if (next?.type === 'breathing' && next.breathingSlug) {
       const bp = getBreathingPractice(next.breathingSlug);
       return bp?.icon ?? '';
+    } else if (next?.type === 'antisaccade') {
+      return '⚡';
     }
     return '';
   }
@@ -96,6 +126,8 @@
     if (current?.type === 'breathing' && current.breathingSlug) {
       const bp = getBreathingPractice(current.breathingSlug);
       if (bp) return t.breathing.practices[bp.slug]?.name ?? bp.slug;
+    } else if (current?.type === 'antisaccade') {
+      return t.antisaccade.title;
     }
     return '';
   }
@@ -128,9 +160,24 @@
   <!-- Simon Task running -->
   <SimonTask />
 
-{:else if phase === 'running' && breathingPhase !== 'completed'}
+{:else if showBreathing}
   <!-- Breathing practice running -->
   <BreathingTimer />
+  <!-- Training progress overlay (only for multi-practice trainings) -->
+  {#if !isPracticeMode}
+    <div class="training-progress-overlay">
+      <div class="progress-bar">
+        {#each Array(totalPractices) as _, i}
+          <div class="progress-segment" class:filled={i < completedCount} class:active={i === practiceIndex}></div>
+        {/each}
+      </div>
+      <span class="progress-text">{completedCount + 1}/{totalPractices}</span>
+    </div>
+  {/if}
+
+{:else if showAntisaccade}
+  <!-- Antisaccade practice running -->
+  <AntisaccadeTask />
   <!-- Training progress overlay (only for multi-practice trainings) -->
   {#if !isPracticeMode}
     <div class="training-progress-overlay">
@@ -228,6 +275,12 @@
                       <span class="done-name">{t.breathing.practices[bp.slug]?.name ?? bp.slug}</span>
                     </div>
                   {/if}
+                {:else if tp.type === 'antisaccade'}
+                  <div class="practice-done-item" class:completed={i < completedCount}>
+                    <span class="done-check">{i < completedCount ? '✓' : '○'}</span>
+                    <span class="done-icon">⚡</span>
+                    <span class="done-name">{t.antisaccade.title}</span>
+                  </div>
                 {/if}
               {/each}
             </div>

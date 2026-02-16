@@ -1,11 +1,13 @@
 import type { BreathingPractice } from './breathing';
+import type { AntisaccadeConfig } from './antisaccade';
 
-export type PracticeType = 'breathing' | 'text' | 'timer';
+export type PracticeType = 'breathing' | 'antisaccade' | 'text' | 'timer';
 
 export interface TrainingPractice {
   type: PracticeType;
   breathingSlug?: string;
   settingsIndex?: number;
+  antisaccadeConfig?: Partial<AntisaccadeConfig>;
 }
 
 export interface Training {
@@ -29,6 +31,10 @@ export function getTrainingEstimatedSeconds(training: Training, practices: Breat
         const s = bp.settings[tp.settingsIndex ?? 0];
         total += (s.inhale + s.holdIn + s.exhale + s.holdOut) * s.rounds;
       }
+    } else if (tp.type === 'antisaccade') {
+      // Среднее время на одну пробу: fixation (1s) + response (~0.5s) + feedback (0.8s) = ~2.3s
+      const totalTrials = tp.antisaccadeConfig?.totalTrials ?? 20;
+      total += totalTrials * 2.3;
     }
   }
   return total;
@@ -65,6 +71,17 @@ export const TRAININGS: Training[] = [
       { type: 'breathing', breathingSlug: 'relaxing-4-6', settingsIndex: 0 },
       { type: 'breathing', breathingSlug: 'cyclic-sighing', settingsIndex: 0 },
       { type: 'breathing', breathingSlug: '4-7-8-breathing', settingsIndex: 0 },
+    ],
+  },
+  {
+    slug: 'cognitive-control',
+    icon: '🎯',
+    sortBy: 4,
+    type: 'free',
+    practices: [
+      { type: 'antisaccade', antisaccadeConfig: { totalTrials: 20 } },
+      { type: 'breathing', breathingSlug: 'box-breathing', settingsIndex: 0 },
+      { type: 'antisaccade', antisaccadeConfig: { totalTrials: 20 } },
     ],
   },
 ];
