@@ -122,6 +122,16 @@ export const en: Translations = {
     better: 'better',
     worse: 'worse',
     ms: 'ms',
+    cognitiveTax: 'Cognitive tax',
+    yourBest: 'Best result',
+    newRecord: 'New record!',
+    improvement: 'Improvement',
+    congruentBar: 'Congruent',
+    incongruentBar: 'Incongruent',
+    beforeTraining: 'Before',
+    afterTraining: 'After',
+    delta: 'Δ',
+    rememberResults: 'Remember these results — we\'ll compare after the training!',
     trainings: {
       'morning-calm': {
         name: 'Morning Calm',

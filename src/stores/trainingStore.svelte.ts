@@ -91,6 +91,15 @@ function createTrainingStore() {
     machine.send({ type: 'PRACTICE_COMPLETE', result: result ?? null });
   }
 
+  // Вычисляемые данные для экрана summary (до/после)
+  const simonBefore = $derived(
+    practiceResults.find((r: Record<string, any>) => r.type === 'simon')?.simon ?? null
+  );
+  const simonAfter = $derived.by(() => {
+    const simons = practiceResults.filter((r: Record<string, any>) => r.type === 'simon');
+    return simons.length > 1 ? simons[simons.length - 1].simon : null;
+  });
+
   /** Пользователь нажал "Продолжить" / "Завершить" */
   function next() {
     if (machinePhase !== 'practiceDone') {
@@ -101,7 +110,7 @@ function createTrainingStore() {
     const isLast = currentIndex >= totalPractices;
 
     if (isLast) {
-      // Тренировка завершена — отправить результаты и сразу сбросить (без экрана summary)
+      // Тренировка завершена — отправить результаты и перейти к экрану summary
       const payload = {
         trainingSlug: currentTraining?.slug,
         startedAt: trainingStartedAt,
@@ -112,10 +121,13 @@ function createTrainingStore() {
         .then(() => console.log('[trainingStore] Results submitted'))
         .catch((err: unknown) => console.error('[trainingStore] Failed to submit results:', err));
 
-      stop();
-    } else {
-      machine.send({ type: 'CONTINUE' });
+      // Сбросить сторы практик, но НЕ machine — пусть перейдёт в completed для показа summary
+      breathingStore.reset();
+      antisaccadeStore.reset();
+      simonTaskStore.reset();
     }
+
+    machine.send({ type: 'CONTINUE' });
   }
 
   function stop() {
@@ -145,6 +157,9 @@ function createTrainingStore() {
     get practices() { return practices; },
     get lastResult() { return lastResult; },
     get isActive() { return isActive; },
+    get practiceResults() { return practiceResults; },
+    get simonBefore() { return simonBefore; },
+    get simonAfter() { return simonAfter; },
     openDetail,
     closeDetail,
     start,

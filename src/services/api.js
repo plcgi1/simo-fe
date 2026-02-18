@@ -39,3 +39,19 @@ export async function submitTrainingResult(payload) {
   console.log('[api] submitTrainingResult:', JSON.stringify(payload, null, 2));
   return { success: true };
 }
+
+/**
+ * Получить историю результатов теста Симона (заглушка)
+ * @returns {Promise<Array<{ date: string, simonEffectMs: number, accuracyPercent: number, averageRtMs: number }>>}
+ */
+export async function fetchSimonHistory() {
+  await delay();
+  return [
+    { date: '2026-02-12', simonEffectMs: 68, accuracyPercent: 75, averageRtMs: 445 },
+    { date: '2026-02-13', simonEffectMs: 62, accuracyPercent: 80, averageRtMs: 420 },
+    { date: '2026-02-14', simonEffectMs: 55, accuracyPercent: 80, averageRtMs: 405 },
+    { date: '2026-02-15', simonEffectMs: 48, accuracyPercent: 85, averageRtMs: 390 },
+    { date: '2026-02-16', simonEffectMs: 44, accuracyPercent: 85, averageRtMs: 380 },
+    { date: '2026-02-17', simonEffectMs: 38, accuracyPercent: 90, averageRtMs: 365 },
+  ];
+}

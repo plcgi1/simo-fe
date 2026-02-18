@@ -23,7 +23,7 @@ export interface SimonSessionConfig {
 }
 
 export const DEFAULT_SIMON_CONFIG: SimonSessionConfig = {
-  totalTrials: 2,
+  totalTrials: 20,
   fixationMinMs: 500,
   fixationMaxMs: 1500,
   stimulusTimeoutMs: 2000,

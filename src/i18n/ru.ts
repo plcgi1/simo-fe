@@ -120,6 +120,16 @@ export const ru = {
     better: 'лучше',
     worse: 'хуже',
     ms: 'мс',
+    cognitiveTax: 'Когнитивный налог',
+    yourBest: 'Лучший результат',
+    newRecord: 'Новый рекорд!',
+    improvement: 'Улучшение',
+    congruentBar: 'Конгруэнтные',
+    incongruentBar: 'Инконгруэнтные',
+    beforeTraining: 'До',
+    afterTraining: 'После',
+    delta: 'Δ',
+    rememberResults: 'Запомните показатели — после тренировки сравним!',
     trainings: {
       'morning-calm': {
         name: 'Утреннее спокойствие',
