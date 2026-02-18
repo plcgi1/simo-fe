@@ -1,183 +1,157 @@
-import type { Training } from '../types/training';
+import type { Training, TrainingPractice } from '../types/training';
 import type { BreathingPractice } from '../types/breathing';
-import type { SimonSessionResult } from '../types/simon';
-import { PracticeFactory } from '../services/practiceFactory';
+import { trainingMachine, type TrainingContext } from '../machines/trainingMachine';
+import { useMachine } from '../machines/useMachine.svelte';
+import { submitTrainingResult } from '../services/api';
+import { breathingStore } from './breathingStore.svelte';
+import { antisaccadeStore } from './antisaccadeStore.svelte';
 import { simonTaskStore } from './simonTaskStore.svelte';
 
-export type SessionMode = 'training' | 'practice';
-
-export type TrainingPhase =
-  | 'idle'
-  | 'detail'
-  | 'preSimonPrompt'
-  | 'preSimon'
-  | 'running'
-  | 'transition'
-  | 'postSimonPrompt'
-  | 'postSimon'
-  | 'summary';
+export type TrainingPhase = 'idle' | 'detail' | 'startingPractice' | 'running' | 'practiceDone' | 'checkNext' | 'completed' | 'error';
 
 function createTrainingStore() {
-  let phase = $state<TrainingPhase>('idle');
-  let mode = $state<SessionMode>('training');
-  let currentTraining = $state<Training | null>(null);
-  let singlePractice = $state<BreathingPractice | null>(null);
-  let currentPracticeIndex = $state(0);
-  let completedCount = $state(0);
-  let preSimonResult = $state<SimonSessionResult | null>(null);
-  let postSimonResult = $state<SimonSessionResult | null>(null);
+  const machine = useMachine(trainingMachine);
 
-  const totalPractices = $derived(currentTraining?.practices.length ?? 0);
-  const currentPractice = $derived(
-    currentTraining ? currentTraining.practices[currentPracticeIndex] ?? null : null
-  );
-  const isLastPractice = $derived(
-    currentPracticeIndex >= totalPractices - 1
-  );
-  const hasPreSimon = $derived(preSimonResult !== null);
-  const hasPostSimon = $derived(postSimonResult !== null);
-  const hasBothSimon = $derived(preSimonResult !== null && postSimonResult !== null);
+  // UI state: detail view (not part of machine)
+  let detailTraining = $state<Training | null>(null);
+  let showDetail = $state(false);
 
-  function showDetail(training: Training) {
-    currentTraining = training;
-    currentPracticeIndex = 0;
-    completedCount = 0;
-    preSimonResult = null;
-    postSimonResult = null;
-    phase = 'detail';
+  // Results collection
+  let practiceResults = $state<Record<string, any>[]>([]);
+  let trainingStartedAt = $state(0);
+
+  // Machine state as TrainingPhase
+  const machinePhase = $derived(machine.current as string);
+  const phase = $derived<TrainingPhase>(
+    showDetail ? 'detail' : (machinePhase as TrainingPhase)
+  );
+
+  const ctx = $derived(machine.context as TrainingContext);
+  const currentTraining = $derived(showDetail ? detailTraining : ctx.training);
+  const currentIndex = $derived(ctx.currentIndex);
+  const practices = $derived(ctx.practices);
+  const totalPractices = $derived(practices.length);
+  const currentPractice = $derived<TrainingPractice | null>(
+    practices[currentIndex] ?? null
+  );
+  const lastResult = $derived(ctx.lastResult);
+  const isActive = $derived(
+    machinePhase === 'startingPractice' ||
+    machinePhase === 'running' ||
+    machinePhase === 'practiceDone' ||
+    machinePhase === 'checkNext' ||
+    machinePhase === 'completed' ||
+    machinePhase === 'error'
+  );
+
+  function openDetail(training: Training) {
+    detailTraining = training;
+    showDetail = true;
   }
 
-  function start() {
-    if (!currentTraining) return;
-    currentPracticeIndex = 0;
-    completedCount = 0;
-    preSimonResult = null;
-    postSimonResult = null;
-    phase = 'preSimonPrompt';
+  function closeDetail() {
+    detailTraining = null;
+    showDetail = false;
+  }
+
+  function start(training?: Training) {
+    const t = training ?? detailTraining;
+    if (!t) return;
+    showDetail = false;
+    practiceResults = [];
+    trainingStartedAt = Date.now();
+    if (machinePhase === 'completed' || machinePhase === 'error') {
+      machine.send({ type: 'RESET' });
+    }
+    machine.send({ type: 'START', training: t, onPracticeComplete });
   }
 
   function startPractice(practice: BreathingPractice, settingsIndex: number = 0) {
-    mode = 'practice';
-    singlePractice = practice;
-    currentTraining = {
+    const training: Training = {
       slug: practice.slug,
       icon: practice.icon,
       sortBy: 0,
       type: practice.type,
       practices: [{ type: 'breathing', breathingSlug: practice.slug, settingsIndex }],
     };
-    currentPracticeIndex = 0;
-    completedCount = 0;
-    preSimonResult = null;
-    postSimonResult = null;
-    phase = 'preSimonPrompt';
+    showDetail = false;
+    practiceResults = [];
+    trainingStartedAt = Date.now();
+    if (machinePhase === 'completed' || machinePhase === 'error') {
+      machine.send({ type: 'RESET' });
+    }
+    machine.send({ type: 'START', training, onPracticeComplete });
   }
 
-  function startPreSimon() {
-    phase = 'preSimon';
-    simonTaskStore.startSession();
-  }
-
-  function skipPreSimon() {
-    phase = 'running';
-    startCurrentPractice();
-  }
-
-  function onPreSimonComplete(result: SimonSessionResult) {
-    preSimonResult = result;
-    simonTaskStore.reset();
-    phase = 'running';
-    startCurrentPractice();
-  }
-
-  async function startCurrentPractice() {
-    const practice = currentTraining?.practices[currentPracticeIndex];
-    if (!practice) return;
-
-    await PracticeFactory.start(practice);
-  }
-
-  function onPracticeComplete() {
-    completedCount++;
-    const practice = currentTraining?.practices[currentPracticeIndex];
-    if (practice) {
-      PracticeFactory.reset(practice.type);
+  function onPracticeComplete(result?: Record<string, any>) {
+    if (result) {
+      practiceResults = [...practiceResults, { ...result, index: currentIndex, completedAt: Date.now() }];
     }
 
-    if (currentPracticeIndex >= totalPractices - 1) {
-      phase = 'postSimonPrompt';
-    } else {
-      phase = 'transition';
+    machine.send({ type: 'PRACTICE_COMPLETE', result: result ?? null });
+  }
+
+  /** Пользователь нажал "Продолжить" — запуск следующей практики */
+  function next() {
+    if (machinePhase !== 'practiceDone') {
+      console.warn('[trainingStore] next() called but phase is', machinePhase);
+      return;
     }
-  }
 
-  function nextPractice() {
-    currentPracticeIndex++;
-    phase = 'running';
-    startCurrentPractice();
-  }
+    const isLast = currentIndex >= totalPractices;
+    machine.send({ type: 'CONTINUE' });
 
-  function startPostSimon() {
-    phase = 'postSimon';
-    simonTaskStore.startSession();
-  }
+    if (isLast) {
+      // Тренировка завершена — сбросить сторы и отправить результаты
+      breathingStore.reset();
+      antisaccadeStore.reset();
+      simonTaskStore.reset();
 
-  function skipPostSimon() {
-    phase = 'summary';
-  }
-
-  function onPostSimonComplete(result: SimonSessionResult) {
-    postSimonResult = result;
-    simonTaskStore.reset();
-    phase = 'summary';
+      const payload = {
+        trainingSlug: currentTraining?.slug,
+        startedAt: trainingStartedAt,
+        completedAt: Date.now(),
+        practiceResults,
+      };
+      submitTrainingResult(payload)
+        .then(() => console.log('[trainingStore] Results submitted'))
+        .catch((err: unknown) => console.error('[trainingStore] Failed to submit results:', err));
+    }
   }
 
   function stop() {
-    const practice = currentTraining?.practices[currentPracticeIndex];
-    if (practice) {
-      PracticeFactory.stop(practice.type);
-    }
+    machine.send({ type: 'STOP' });
+    breathingStore.reset();
+    antisaccadeStore.reset();
     simonTaskStore.reset();
-    reset();
   }
 
   function reset() {
-    phase = 'idle';
-    mode = 'training';
-    currentTraining = null;
-    singlePractice = null;
-    currentPracticeIndex = 0;
-    completedCount = 0;
-    preSimonResult = null;
-    postSimonResult = null;
+    showDetail = false;
+    detailTraining = null;
+    practiceResults = [];
+    trainingStartedAt = 0;
+    machine.send({ type: 'RESET' });
+    breathingStore.reset();
+    antisaccadeStore.reset();
+    simonTaskStore.reset();
   }
 
   return {
     get phase() { return phase; },
-    get mode() { return mode; },
     get currentTraining() { return currentTraining; },
-    get singlePractice() { return singlePractice; },
-    get currentPracticeIndex() { return currentPracticeIndex; },
-    get completedCount() { return completedCount; },
+    get currentIndex() { return currentIndex; },
     get totalPractices() { return totalPractices; },
     get currentPractice() { return currentPractice; },
-    get isLastPractice() { return isLastPractice; },
-    get preSimonResult() { return preSimonResult; },
-    get postSimonResult() { return postSimonResult; },
-    get hasPreSimon() { return hasPreSimon; },
-    get hasPostSimon() { return hasPostSimon; },
-    get hasBothSimon() { return hasBothSimon; },
-    showDetail,
+    get practices() { return practices; },
+    get lastResult() { return lastResult; },
+    get isActive() { return isActive; },
+    openDetail,
+    closeDetail,
     start,
     startPractice,
-    startPreSimon,
-    skipPreSimon,
-    onPreSimonComplete,
     onPracticeComplete,
-    nextPractice,
-    startPostSimon,
-    skipPostSimon,
-    onPostSimonComplete,
+    next,
     stop,
     reset,
   };

@@ -1,13 +1,14 @@
 import type { BreathingPractice } from './breathing';
 import type { AntisaccadeConfig } from './antisaccade';
 
-export type PracticeType = 'breathing' | 'antisaccade' | 'text' | 'timer';
+export type PracticeType = 'breathing' | 'antisaccade' | 'simon' | 'timerDivider' | 'text' | 'textImages';
 
 export interface TrainingPractice {
   type: PracticeType;
   breathingSlug?: string;
   settingsIndex?: number;
   antisaccadeConfig?: Partial<AntisaccadeConfig>;
+  seconds?: number; // для timerDivider, default 5
 }
 
 export interface Training {
@@ -35,6 +36,9 @@ export function getTrainingEstimatedSeconds(training: Training, practices: Breat
       // Среднее время на одну пробу: fixation (1s) + response (~0.5s) + feedback (0.8s) = ~2.3s
       const totalTrials = tp.antisaccadeConfig?.totalTrials ?? 20;
       total += totalTrials * 2.3;
+    } else if (tp.type === 'simon') {
+      // 20 проб × ~2.3s
+      total += 20 * 2.3;
     }
   }
   return total;
@@ -47,8 +51,10 @@ export const TRAININGS: Training[] = [
     sortBy: 1,
     type: 'free',
     practices: [
+      { type: 'simon' },
       { type: 'breathing', breathingSlug: 'box-breathing', settingsIndex: 0 },
       { type: 'breathing', breathingSlug: '4-7-8-breathing', settingsIndex: 0 },
+      { type: 'simon' },
     ],
   },
   {
@@ -57,9 +63,11 @@ export const TRAININGS: Training[] = [
     sortBy: 2,
     type: 'free',
     practices: [
+      { type: 'simon' },
       { type: 'breathing', breathingSlug: 'wim-hof-breathing', settingsIndex: 0 },
       { type: 'breathing', breathingSlug: 'box-breathing', settingsIndex: 0 },
       { type: 'breathing', breathingSlug: 'coherent-breathing', settingsIndex: 0 },
+      { type: 'simon' },
     ],
   },
   {
@@ -68,9 +76,11 @@ export const TRAININGS: Training[] = [
     sortBy: 3,
     type: 'free',
     practices: [
+      { type: 'simon' },
       { type: 'breathing', breathingSlug: 'relaxing-4-6', settingsIndex: 0 },
       { type: 'breathing', breathingSlug: 'cyclic-sighing', settingsIndex: 0 },
       { type: 'breathing', breathingSlug: '4-7-8-breathing', settingsIndex: 0 },
+      { type: 'simon' },
     ],
   },
   {
@@ -79,9 +89,11 @@ export const TRAININGS: Training[] = [
     sortBy: 4,
     type: 'free',
     practices: [
+      { type: 'simon' },
       { type: 'antisaccade', antisaccadeConfig: { totalTrials: 20 } },
       { type: 'breathing', breathingSlug: 'box-breathing', settingsIndex: 0 },
       { type: 'antisaccade', antisaccadeConfig: { totalTrials: 20 } },
+      { type: 'simon' },
     ],
   },
 ];

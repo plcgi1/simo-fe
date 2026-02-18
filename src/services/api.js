@@ -28,3 +28,14 @@ export async function fetchTrainingBySlug(slug) {
   const training = TRAININGS.find((t) => t.slug === slug);
   return training ? structuredClone(training) : null;
 }
+
+/**
+ * Отправить результаты тренировки на сервер (заглушка)
+ * @param {{ trainingSlug: string, startedAt: number, completedAt: number, practiceResults: Array }} payload
+ * @returns {Promise<{ success: boolean }>}
+ */
+export async function submitTrainingResult(payload) {
+  await delay();
+  console.log('[api] submitTrainingResult:', JSON.stringify(payload, null, 2));
+  return { success: true };
+}

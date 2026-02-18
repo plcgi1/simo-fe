@@ -142,7 +142,7 @@ function createAntisaccadeStore() {
 
   function stop() {
     abortController?.abort();
-    abortController = null;
+    // НЕ обнуляем abortController — pending await'ы должны увидеть aborted=true
     phase = 'idle';
     currentPosition = null;
     _resolveResponse = null;

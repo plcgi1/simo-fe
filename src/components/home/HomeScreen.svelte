@@ -34,30 +34,35 @@
   const antisaccadePhase = $derived(antisaccadeStore.phase);
   const trainingPhase = $derived(trainingStore.phase);
 
-  const showTraining = $derived(
-    trainingPhase === 'preSimonPrompt' ||
-    trainingPhase === 'preSimon' ||
-    trainingPhase === 'running' ||
-    trainingPhase === 'transition' ||
-    trainingPhase === 'postSimonPrompt' ||
-    trainingPhase === 'postSimon' ||
-    trainingPhase === 'summary'
-  );
+  const showTraining = $derived(trainingStore.isActive);
   const showTrainingDetail = $derived(trainingPhase === 'detail');
   const showSimonTask = $derived(
-    !showTraining && (simonPhase === 'fixation' || simonPhase === 'stimulus' || simonPhase === 'feedback')
+    !showTraining && !showTrainingDetail && (simonPhase === 'fixation' || simonPhase === 'stimulus' || simonPhase === 'feedback')
   );
-  const showSimonResult = $derived(!showTraining && simonPhase === 'finished');
+  const showSimonResult = $derived(!showTraining && !showTrainingDetail && simonPhase === 'finished');
   const showAntisaccadeTask = $derived(
-    !showTraining && (antisaccadePhase === 'fixation' || antisaccadePhase === 'stimulus' || antisaccadePhase === 'feedback')
+    !showTraining && !showTrainingDetail && (antisaccadePhase === 'fixation' || antisaccadePhase === 'stimulus' || antisaccadePhase === 'feedback')
   );
-  const showAntisaccadeResult = $derived(!showTraining && antisaccadePhase === 'finished');
+  const showAntisaccadeResult = $derived(!showTraining && !showTrainingDetail && antisaccadePhase === 'finished');
   const showBreathingTimer = $derived(
-    !showTraining && (breathingPhase === 'active' || breathingPhase === 'paused' || breathingPhase === 'completed')
+    !showTraining && !showTrainingDetail && (breathingPhase === 'active' || breathingPhase === 'paused' || breathingPhase === 'completed')
   );
 
-  function handleStartSimon() {
+   function handleStartSimon() {
     simonTaskStore.startSession();
+  }
+
+  function handleTestTraining() {
+    const testTraining = {
+      slug: 'test-training',
+      icon: '🧪',
+      sortBy: 0,
+      type: 'custom',
+      practices: [
+        { type: 'simon' },
+      ],
+    };
+    trainingStore.start(testTraining);
   }
 </script>
 
@@ -86,7 +91,7 @@
         <p class="subtitle">{t.home.subtitle}</p>
       </div>
 
-      <!-- Simon Task card -->
+       <!-- Simon Task card -->
       <button class="simon-card" onclick={handleStartSimon}>
         <div class="simon-visual">
           <div class="simon-circle"></div>
@@ -97,6 +102,20 @@
         </div>
         <div class="simon-start">▶</div>
       </button>
+
+      <!-- Test Training card -->
+      <div class="test-training-container">
+        <button class="test-training-card" onclick={handleTestTraining}>
+          <div class="test-visual">
+            <div class="test-circle"></div>
+          </div>
+          <div class="test-info">
+            <h2 class="test-title">Test Training</h2>
+            <p class="test-desc">Test single practice training</p>
+          </div>
+          <div class="test-start">▶</div>
+        </button>
+      </div>
 
       <!-- Trainings -->
       <TrainingLauncher {trainings} {practices} />
@@ -157,7 +176,7 @@
     margin: 0;
   }
 
-  .simon-card {
+  .simon-card,  .test-training-card {
     display: flex;
     align-items: center;
     gap: 16px;
@@ -172,11 +191,65 @@
     text-align: left;
     -webkit-tap-highlight-color: transparent;
     width: 100%;
+    position: relative;
+    z-index: 10;
+    pointer-events: auto;
   }
 
-  .simon-card:active {
+  .simon-card:active, .test-training-card:active {
     background: rgba(255, 255, 255, 0.08);
     transform: scale(0.98);
+  }
+
+  .test-training-container {
+    margin-bottom: 24px;
+  }
+
+  .test-visual {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: rgba(255, 153, 0, 0.1);
+    border: 1px solid rgba(255, 153, 0, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .test-circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #ff9900;
+    box-shadow: 0 0 20px rgba(255, 153, 0, 0.5);
+  }
+
+  .test-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .test-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: white;
+    margin-bottom: 4px;
+  }
+
+  .test-desc {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.5);
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .test-start {
+    font-size: 24px;
+    color: rgba(255, 255, 255, 0.5);
+    font-weight: 600;
   }
 
   .simon-visual {

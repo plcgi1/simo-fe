@@ -18,17 +18,43 @@ const SUSTAIN = 0.15;
 const RELEASE = 0.1;
 const BEEP_DURATION = ATTACK + SUSTAIN + RELEASE;
 
-// Silent WAV: 1 second of silence, 1 channel, 8000Hz, 8bit
-const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAABCxAgAEABAAZGF0YQAAAAA=';
+/** Generate a 1-second silent WAV as a blob URL (8000Hz, mono, 8-bit) */
+function createSilentWavUrl(): string {
+  const sampleRate = 8000;
+  const numSamples = sampleRate; // 1 second
+  const buffer = new ArrayBuffer(44 + numSamples);
+  const view = new DataView(buffer);
+  // RIFF header
+  view.setUint32(0, 0x52494646, false);  // "RIFF"
+  view.setUint32(4, 36 + numSamples, true);
+  view.setUint32(8, 0x57415645, false);  // "WAVE"
+  // fmt chunk
+  view.setUint32(12, 0x666D7420, false); // "fmt "
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);           // PCM
+  view.setUint16(22, 1, true);           // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate, true);   // byte rate
+  view.setUint16(32, 1, true);           // block align
+  view.setUint16(34, 8, true);           // 8-bit
+  // data chunk
+  view.setUint32(36, 0x64617461, false); // "data"
+  view.setUint32(40, numSamples, true);
+  // Fill with silence (128 = zero for unsigned 8-bit PCM)
+  new Uint8Array(buffer, 44).fill(128);
+  return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+}
+
+const SILENT_WAV_URL = createSilentWavUrl();
 
 function createBreathingSoundService() {
   let audioContext: AudioContext | null = null;
   let keepaliveAudio: HTMLAudioElement | null = null;
-  let scheduledNodes: OscillatorNode[] = [];
+  let scheduledNodes: { osc: OscillatorNode; gain: GainNode }[] = [];
 
   function init(): void {
     try {
-      if (!audioContext) {
+      if (!audioContext || audioContext.state === 'closed') {
         audioContext = new AudioContext();
       }
       if (audioContext.state === 'suspended') {
@@ -42,8 +68,11 @@ function createBreathingSoundService() {
   }
 
   function startKeepalive(): void {
-    if (keepaliveAudio) return;
-    keepaliveAudio = new Audio(SILENT_WAV);
+    if (keepaliveAudio) {
+      keepaliveAudio.play().catch(() => {});
+      return;
+    }
+    keepaliveAudio = new Audio(SILENT_WAV_URL);
     keepaliveAudio.loop = true;
     keepaliveAudio.volume = 0.01;
     keepaliveAudio.play().catch(() => {});
@@ -52,8 +81,6 @@ function createBreathingSoundService() {
   function stopKeepalive(): void {
     if (keepaliveAudio) {
       keepaliveAudio.pause();
-      keepaliveAudio.src = '';
-      keepaliveAudio = null;
     }
   }
 
@@ -83,9 +110,10 @@ function createBreathingSoundService() {
     oscillator.start(time);
     oscillator.stop(time + BEEP_DURATION + 0.05);
 
-    scheduledNodes.push(oscillator);
+    const entry = { osc: oscillator, gain };
+    scheduledNodes.push(entry);
     oscillator.onended = () => {
-      scheduledNodes = scheduledNodes.filter((n) => n !== oscillator);
+      scheduledNodes = scheduledNodes.filter((n) => n !== entry);
       oscillator.disconnect();
       gain.disconnect();
     };
@@ -118,10 +146,12 @@ function createBreathingSoundService() {
 
   /** Cancel all pre-scheduled beeps (on pause/stop/reset) */
   function cancelScheduled(): void {
-    for (const osc of scheduledNodes) {
+    for (const { osc, gain } of scheduledNodes) {
       try {
+        osc.onended = null;
         osc.stop();
         osc.disconnect();
+        gain.disconnect();
       } catch (_) { /* already stopped */ }
     }
     scheduledNodes = [];
@@ -141,12 +171,12 @@ function createBreathingSoundService() {
     }
   }
 
+  /** Light cleanup between practices — reuses AudioContext */
   function dispose(): void {
     cancelScheduled();
     stopKeepalive();
-    if (audioContext) {
-      audioContext.close();
-      audioContext = null;
+    if (audioContext && audioContext.state === 'running') {
+      audioContext.suspend();
     }
   }
 

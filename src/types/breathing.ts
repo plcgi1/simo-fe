@@ -24,7 +24,7 @@ export const BREATHING_PRACTICES: BreathingPractice[] = [
     icon: '📦',
     sortBy: 1,
     type: 'free',
-    settings: [{ inhale: 4, holdIn: 4, exhale: 4, holdOut: 4, rounds: 15 }],
+    settings: [{ inhale: 4, holdIn: 4, exhale: 4, holdOut: 4, rounds: 1 }],
     price: 0,
   },
   {
@@ -32,7 +32,7 @@ export const BREATHING_PRACTICES: BreathingPractice[] = [
     icon: '🌙',
     sortBy: 2,
     type: 'free',
-    settings: [{ inhale: 4, holdIn: 7, exhale: 8, holdOut: 0, rounds: 4 }],
+    settings: [{ inhale: 4, holdIn: 7, exhale: 8, holdOut: 0, rounds: 1 }],
     price: 0,
   },
   {
@@ -40,7 +40,7 @@ export const BREATHING_PRACTICES: BreathingPractice[] = [
     icon: '🔥',
     sortBy: 3,
     type: 'free',
-    settings: [{ inhale: 2, holdIn: 0, exhale: 2, holdOut: 0, rounds: 30 }],
+    settings: [{ inhale: 2, holdIn: 0, exhale: 2, holdOut: 0, rounds: 1 }],
     price: 0,
   },
   {
@@ -48,7 +48,7 @@ export const BREATHING_PRACTICES: BreathingPractice[] = [
     icon: '💎',
     sortBy: 4,
     type: 'free',
-    settings: [{ inhale: 5, holdIn: 0, exhale: 6, holdOut: 0, rounds: 12 }],
+    settings: [{ inhale: 5, holdIn: 0, exhale: 6, holdOut: 0, rounds: 1 }],
     price: 0,
   },
   {
@@ -56,7 +56,7 @@ export const BREATHING_PRACTICES: BreathingPractice[] = [
     icon: '🍃',
     sortBy: 5,
     type: 'free',
-    settings: [{ inhale: 4, holdIn: 0, exhale: 6, holdOut: 0, rounds: 15 }],
+    settings: [{ inhale: 4, holdIn: 0, exhale: 6, holdOut: 0, rounds: 1 }],
     price: 0,
   },
   {
@@ -64,7 +64,11 @@ export const BREATHING_PRACTICES: BreathingPractice[] = [
     icon: '🌊',
     sortBy: 6,
     type: 'free',
-    settings: [{ inhale: 4, holdIn: 0, exhale: 8, holdOut: 0, rounds: 12 }],
+    settings: [{ inhale: 4, holdIn: 0, exhale: 8, holdOut: 0, rounds: 1 }],
     price: 0,
   },
 ];
+
+export function findBreathingPractice(slug: string): BreathingPractice | undefined {
+  return BREATHING_PRACTICES.find(p => p.slug === slug);
+}

@@ -1,6 +1,7 @@
 import type { PracticeType, TrainingPractice } from '../types/training';
 import { breathingStore } from '../stores/breathingStore.svelte';
 import { antisaccadeStore } from '../stores/antisaccadeStore.svelte';
+import { simonTaskStore } from '../stores/simonTaskStore.svelte';
 import { fetchBreathingPracticeBySlug } from './api';
 
 /**
@@ -8,7 +9,7 @@ import { fetchBreathingPracticeBySlug } from './api';
  * Каждый тип практики имплементирует этот интерфейс
  */
 export interface PracticeExecutor {
-  start(practice: TrainingPractice): Promise<void>;
+  start(practice: TrainingPractice, onComplete?: (result: Record<string, any>) => void): Promise<void>;
   stop(): void;
   reset(): void;
   getPhase(): string;
@@ -18,12 +19,22 @@ export interface PracticeExecutor {
  * Executor для дыхательных практик
  */
 class BreathingExecutor implements PracticeExecutor {
-  async start(practice: TrainingPractice) {
+  async start(practice: TrainingPractice, onComplete?: (result: Record<string, any>) => void) {
     if (!practice.breathingSlug) {
       throw new Error('breathingSlug is required for breathing practice');
     }
     const bp = await fetchBreathingPracticeBySlug(practice.breathingSlug);
     if (bp) {
+      if (onComplete) {
+        const settingsIndex = practice.settingsIndex ?? 0;
+        breathingStore.setOnComplete(() => {
+          onComplete({
+            type: 'breathing',
+            breathingSlug: bp.slug,
+            totalRounds: bp.settings[settingsIndex].rounds,
+          });
+        });
+      }
       breathingStore.start(bp, practice.settingsIndex ?? 0);
     }
   }
@@ -45,9 +56,16 @@ class BreathingExecutor implements PracticeExecutor {
  * Executor для антисаккадной практики
  */
 class AntisaccadeExecutor implements PracticeExecutor {
-  async start(practice: TrainingPractice) {
+  async start(practice: TrainingPractice, onComplete?: (result: Record<string, any>) => void) {
     const config = practice.antisaccadeConfig ?? {};
-    antisaccadeStore.startSession(config);
+    antisaccadeStore.startSession(config).then(() => {
+      if (antisaccadeStore.phase === 'finished' && onComplete) {
+        onComplete({
+          type: 'antisaccade',
+          antisaccade: antisaccadeStore.sessionResult,
+        });
+      }
+    });
   }
 
   stop() {
@@ -64,13 +82,60 @@ class AntisaccadeExecutor implements PracticeExecutor {
 }
 
 /**
+ * Executor для теста Симона
+ */
+class SimonExecutor implements PracticeExecutor {
+  async start(_practice: TrainingPractice, onComplete?: (result: Record<string, any>) => void) {
+    simonTaskStore.startSession().then(() => {
+      if (simonTaskStore.phase === 'finished' && onComplete) {
+        const simon = simonTaskStore.sessionResult;
+        simonTaskStore.reset();
+        onComplete({ type: 'simon', simon });
+      }
+    });
+  }
+
+  stop() {
+    simonTaskStore.stop();
+  }
+
+  reset() {
+    simonTaskStore.reset();
+  }
+
+  getPhase() {
+    return simonTaskStore.phase;
+  }
+}
+
+/**
+ * Executor для timerDivider (обратный отсчёт между практиками)
+ * UI-компонент TimerDivider.svelte сам управляет countdown
+ */
+class TimerDividerExecutor implements PracticeExecutor {
+  async start(_practice: TrainingPractice, _onComplete?: (result: Record<string, any>) => void) {
+    // No-op: countdown управляется UI-компонентом, onComplete передаётся через props
+  }
+
+  stop() {}
+
+  reset() {}
+
+  getPhase() {
+    return 'active';
+  }
+}
+
+/**
  * Реестр всех executor'ов по типу практики
  */
 const EXECUTORS: Record<PracticeType, PracticeExecutor | null> = {
   breathing: new BreathingExecutor(),
   antisaccade: new AntisaccadeExecutor(),
-  text: null,  // TODO: реализовать TextExecutor
-  timer: null, // TODO: реализовать TimerExecutor
+  simon: new SimonExecutor(),
+  timerDivider: new TimerDividerExecutor(),
+  text: null,      // TODO
+  textImages: null, // TODO
 };
 
 /**
@@ -104,9 +169,9 @@ export class PracticeFactory {
   /**
    * Запустить практику
    */
-  static async start(practice: TrainingPractice): Promise<void> {
+  static async start(practice: TrainingPractice, onComplete?: (result: Record<string, any>) => void): Promise<void> {
     const executor = this.getExecutor(practice.type);
-    await executor.start(practice);
+    await executor.start(practice, onComplete);
   }
 
   /**

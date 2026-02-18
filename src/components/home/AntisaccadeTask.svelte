@@ -1,19 +1,25 @@
 <script lang="ts">
   import { antisaccadeStore } from '../../stores/antisaccadeStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
+  import { impactLight } from '../../utils/haptic';
+
+  let { onClose }: { onClose?: () => void } = $props();
 
   const t = $derived(localeStore.t);
 
   function handleLeftClick() {
+    impactLight(); // Тактильная обратная связь
     antisaccadeStore.respond('LEFT');
   }
 
   function handleRightClick() {
+    impactLight(); // Тактильная обратная связь
     antisaccadeStore.respond('RIGHT');
   }
 
   function handleStop() {
     antisaccadeStore.stop();
+    onClose?.();
   }
 
   const phase = $derived(antisaccadeStore.phase);

@@ -22,6 +22,12 @@ function createBreathingStore() {
   let sessionStartAudioTime = 0;
   let phaseStartAudioTime = 0;
 
+  // Флаг для предотвращения множественных вызовов advancePhase
+  let isAdvancing = false;
+
+  // Счетчик версий для обработчиков - каждая новая сессия получает новую версию
+  let handlerVersion = 0;
+
   const progress = $derived(
     phaseTotalTime > 0 ? 1 - (phaseTimeRemaining / phaseTotalTime) : 0
   );
@@ -41,18 +47,25 @@ function createBreathingStore() {
     currentPhase = phase;
     const duration = getPhaseDuration(phase);
 
-    if (duration === 0) {
-      advancePhase();
-      return;
-    }
-
     phaseTimeRemaining = duration;
     phaseTotalTime = duration;
     phaseStartAudioTime = breathingSoundService.getAudioTime();
 
+    // Очистить предыдущий обработчик перед установкой нового
+    timerWorker.onmessage = null;
+
+    // Захватить текущую версию для проверки в обработчике
+    const currentVersion = handlerVersion;
+
     timerWorker.postMessage('start');
     timerWorker.onmessage = () => {
-      phaseTimeRemaining = Math.max(0, phaseTimeRemaining - 0.1);
+      // Игнорировать сообщения от старых обработчиков
+      if (currentVersion !== handlerVersion) {
+        return;
+      }
+
+      phaseTimeRemaining = Math.max(0, phaseTimeRemaining - 1);
+
       if (phaseTimeRemaining <= 0) {
         advancePhase();
       }
@@ -60,18 +73,35 @@ function createBreathingStore() {
   }
 
   function advancePhase() {
-    const currentIndex = PHASE_ORDER.indexOf(currentPhase);
-    const nextIndex = (currentIndex + 1) % PHASE_ORDER.length;
-
-    if (nextIndex === 0) {
-      currentRound++;
-      if (currentRound >= totalRounds) {
-        complete();
-        return;
-      }
+    // Предотвращение множественных одновременных вызовов
+    if (isAdvancing) {
+      return;
     }
+    isAdvancing = true;
 
-    startPhase(PHASE_ORDER[nextIndex]);
+    try {
+      let idx = PHASE_ORDER.indexOf(currentPhase);
+
+      // Цикл пропускает фазы с duration === 0 мгновенно
+      while (true) {
+        idx = (idx + 1) % PHASE_ORDER.length;
+
+        if (idx === 0) {
+          currentRound++;
+          if (currentRound >= totalRounds) {
+            complete();
+            return;
+          }
+        }
+
+        if (getPhaseDuration(PHASE_ORDER[idx]) > 0) {
+          startPhase(PHASE_ORDER[idx]);
+          return;
+        }
+      }
+    } finally {
+      isAdvancing = false;
+    }
   }
 
   /** Recalculate state from audioContext.currentTime after screen wake */
@@ -129,6 +159,15 @@ function createBreathingStore() {
   }
 
   function start(practice: BreathingPractice, settingsIndex: number = 0) {
+    // Остановить предыдущую сессию если была
+    if (sessionPhase !== 'idle') {
+      timerWorker.postMessage('stop');
+      timerWorker.onmessage = null;
+    }
+
+    // Увеличить версию - все старые обработчики станут неактуальными
+    handlerVersion++;
+
     currentPractice = practice;
     settings = practice.settings[settingsIndex];
     totalRounds = settings.rounds;
@@ -146,6 +185,7 @@ function createBreathingStore() {
       totalRounds,
     );
 
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     startPhase('inhale');
@@ -153,6 +193,8 @@ function createBreathingStore() {
 
   function pause() {
     timerWorker.postMessage('stop');
+    timerWorker.onmessage = null; // Очистить обработчик
+    handlerVersion++; // Инвалидировать все старые обработчики
     sessionPhase = 'paused';
     breathingSoundService.cancelScheduled();
     breathingSoundService.pause();
@@ -184,24 +226,51 @@ function createBreathingStore() {
       totalRounds,
     );
 
+    // Очистить предыдущий обработчик перед установкой нового
+    timerWorker.onmessage = null;
+
+    // Захватить текущую версию для проверки в обработчике
+    const currentVersion = handlerVersion;
+
     timerWorker.postMessage('start');
     timerWorker.onmessage = () => {
-      phaseTimeRemaining = Math.max(0, phaseTimeRemaining - 0.1);
+      // Игнорировать сообщения от старых обработчиков
+      if (currentVersion !== handlerVersion) {
+        return;
+      }
+
+      phaseTimeRemaining = Math.max(0, phaseTimeRemaining - 1);
+
       if (phaseTimeRemaining <= 0) {
         advancePhase();
       }
     };
   }
 
+  // Completion callback (set externally, e.g. by executor)
+  let _onComplete: (() => void) | null = null;
+
+  function setOnComplete(cb: (() => void) | null) {
+    _onComplete = cb;
+  }
+
   function complete() {
     timerWorker.postMessage('stop');
+    timerWorker.onmessage = null;
+    handlerVersion++;
     sessionPhase = 'completed';
     breathingSoundService.cancelScheduled();
     document.removeEventListener('visibilitychange', handleVisibilityChange);
+    const cb = _onComplete;
+    _onComplete = null;
+    cb?.();
   }
 
   function reset() {
+    _onComplete = null;
     timerWorker.postMessage('stop');
+    timerWorker.onmessage = null; // Очистить обработчик
+    handlerVersion++; // Инвалидировать все старые обработчики
     sessionPhase = 'idle';
     currentPractice = null;
     settings = null;
@@ -212,6 +281,7 @@ function createBreathingStore() {
     phaseTotalTime = 0;
     sessionStartAudioTime = 0;
     phaseStartAudioTime = 0;
+    isAdvancing = false; // Сбросить флаг
     document.removeEventListener('visibilitychange', handleVisibilityChange);
     breathingSoundService.dispose();
   }
@@ -232,6 +302,7 @@ function createBreathingStore() {
     resume,
     complete,
     reset,
+    setOnComplete,
   };
 }
 

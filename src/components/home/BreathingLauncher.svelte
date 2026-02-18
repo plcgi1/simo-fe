@@ -29,7 +29,7 @@
 <div class="breathing-section">
   <h3 class="section-title">{t.breathing.sectionTitle}</h3>
 
-  {#each practices as practice}
+  {#each practices as practice, index}
     <div class="practice-card">
       <div class="practice-icon">{practice.icon}</div>
       <div class="practice-info">
@@ -68,6 +68,8 @@
     border-radius: 16px;
     padding: 16px;
     transition: background 0.2s ease;
+    pointer-events: auto;
+    z-index: 1;
   }
 
   .practice-icon {
@@ -107,7 +109,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .start-btn {
+   .start-btn {
     width: 44px;
     height: 44px;
     border-radius: 50%;
@@ -123,6 +125,8 @@
     box-shadow: 0 4px 20px rgba(100, 204, 255, 0.3);
     transition: transform 0.15s ease;
     -webkit-tap-highlight-color: transparent;
+    pointer-events: auto;
+    z-index: 10;
   }
 
   .start-btn:active {

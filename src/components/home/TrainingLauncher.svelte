@@ -15,15 +15,18 @@
   const t = $derived(localeStore.t);
 
   function handleClick(training: Training) {
-    trainingStore.showDetail(training);
+    trainingStore.openDetail(training);
   }
 
   function getPracticeIcons(training: Training): string[] {
     return training.practices
+      .filter(tp => tp.type !== 'timerDivider')
       .map(tp => {
         if (tp.type === 'breathing' && tp.breathingSlug) {
           return getBreathingPractice(tp.breathingSlug, practices)?.icon ?? '';
         }
+        if (tp.type === 'antisaccade') return '⚡';
+        if (tp.type === 'simon') return '🧠';
         return '';
       })
       .filter(Boolean);

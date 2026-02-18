@@ -35,7 +35,7 @@
   }
 
   function handleBack() {
-    trainingStore.reset();
+    trainingStore.closeDetail();
   }
 
   function handleStart() {
@@ -53,16 +53,16 @@
       <div class="detail-icon">{training.icon}</div>
       <h2 class="detail-title">{trainingName}</h2>
       <p class="detail-meta">
-        ~{estimatedMinutes} {t.training.min} · {training.practices.length} {t.training.practices}
+        ~{estimatedMinutes} {t.training.min} · {training.practices.filter(p => p.type !== 'timerDivider').length} {t.training.practices}
       </p>
 
       <div class="practice-list">
-        {#each training.practices as tp, i}
-          {#if tp.type === 'breathing' && tp.breathingSlug}
-            {@const bp = getBreathingPractice(tp.breathingSlug, practices)}
-            {#if bp}
-              <div class="practice-item">
-                <div class="practice-number">{i + 1}</div>
+        {#each training.practices.filter(tp => tp.type !== 'timerDivider') as tp, i}
+          <div class="practice-item">
+            <div class="practice-number">{i + 1}</div>
+            {#if tp.type === 'breathing' && tp.breathingSlug}
+              {@const bp = getBreathingPractice(tp.breathingSlug, practices)}
+              {#if bp}
                 <div class="practice-icon">{bp.icon}</div>
                 <div class="practice-info">
                   <div class="practice-name">
@@ -72,9 +72,20 @@
                     {formatSettings(bp.slug, tp.settingsIndex ?? 0)}
                   </div>
                 </div>
+              {/if}
+            {:else if tp.type === 'antisaccade'}
+              <div class="practice-icon">⚡</div>
+              <div class="practice-info">
+                <div class="practice-name">{t.antisaccade.title}</div>
+                <div class="practice-settings">{tp.antisaccadeConfig?.totalTrials ?? 20} trials</div>
+              </div>
+            {:else if tp.type === 'simon'}
+              <div class="practice-icon">🧠</div>
+              <div class="practice-info">
+                <div class="practice-name">{t.simon.title}</div>
               </div>
             {/if}
-          {/if}
+          </div>
         {/each}
       </div>
 
@@ -94,7 +105,8 @@
     display: flex;
     flex-direction: column;
     color: white;
-    overflow-y: auto;
+    overflow-y: scroll;
+    padding-bottom: 100px;
   }
 
   .detail-header {

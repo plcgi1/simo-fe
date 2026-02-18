@@ -1,20 +1,26 @@
 <script lang="ts">
   import { simonTaskStore } from '../../stores/simonTaskStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
+  import { impactLight } from '../../utils/haptic';
   import SimonStimulus from './SimonStimulus.svelte';
+
+  let { onClose }: { onClose?: () => void } = $props();
 
   const t = $derived(localeStore.t);
 
   function handleLeftClick() {
+    impactLight(); // Тактильная обратная связь
     simonTaskStore.respond('LEFT');
   }
 
   function handleRightClick() {
+    impactLight(); // Тактильная обратная связь
     simonTaskStore.respond('RIGHT');
   }
 
   function handleStop() {
     simonTaskStore.stop();
+    onClose?.();
   }
 
   const phase = $derived(simonTaskStore.phase);

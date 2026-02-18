@@ -59,10 +59,12 @@ src/
 │   ├── simon.ts                     # Типы и конфиг теста Симона
 │   ├── antisaccade.ts               # Типы и конфиг антисаккадной задачи
 │   ├── breathing.ts                 # Типы и данные дыхательных практик
-│   └── training.ts                  # Типы тренировок и практик
+│   ├── training.ts                  # Типы тренировок и практик
+│   └── telegram.d.ts                # Типы для Telegram WebApp API
 ├── utils/
 │   ├── random.ts                    # randomRange(), randomChoice()
-│   └── timing.ts                    # now(), reactionTime(), wait()
+│   ├── timing.ts                    # now(), reactionTime(), wait()
+│   └── haptic.ts                    # Тактильная обратная связь Telegram
 ├── i18n/
 │   ├── ru.ts                        # Русские переводы (базовый тип)
 │   └── en.ts                        # Английские переводы
@@ -340,7 +342,21 @@ randomChoice<T>(choices): T       // Случайный элемент масс�
 now(): number                     // performance.now()
 reactionTime(onset, response): number  // Округление до 2 знаков
 wait(ms): Promise<void>           // Промис-обёртка setTimeout
+
+// utils/haptic.ts - Тактильная обратная связь Telegram
+impactLight(): void               // Легкая вибрация при нажатии кнопки
+impactMedium(): void              // Средняя вибрация
+impactHeavy(): void               // Сильная вибрация
+notificationSuccess(): void       // Вибрация успеха
+notificationError(): void         // Вибрация ошибки
+notificationWarning(): void       // Вибрация предупреждения
+selectionChanged(): void          // Вибрация при изменении выбора
 ```
+
+**Использование haptic в тестах:**
+- Simon Task и Antisaccade Task используют `impactLight()` при нажатии на кнопки ответа
+- Вибрация мгновенная и не влияет на измерение RT (вызывается до `respond()`)
+- Автоматически проверяет доступность Telegram WebApp API
 
 ### i18n
 

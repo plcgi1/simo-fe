@@ -3,6 +3,9 @@
   import { localeStore } from '../../stores/localeStore.svelte';
   import type { BreathingPhase } from '../../types/breathing';
 
+  // Prop: указывает что мы в режиме тренировки (не показываем кнопку "Готово")
+  let { inTraining = false, onClose }: { inTraining?: boolean; onClose?: () => void } = $props();
+
   const RADIUS = 110;
   const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
@@ -43,6 +46,7 @@
 
   function handleStop() {
     breathingStore.reset();
+    onClose?.();
   }
 </script>
 
@@ -58,7 +62,9 @@
         <div class="completed-icon">✓</div>
         <h3 class="completed-title">{t.breathing.completed}</h3>
         <p class="completed-text">{totalRounds} {t.breathing.roundsCompleted}</p>
-        <button class="btn btn-primary" onclick={handleStop}>{t.breathing.done}</button>
+        {#if !inTraining}
+          <button class="btn btn-primary" onclick={handleStop}>{t.breathing.done}</button>
+        {/if}
       </div>
     {:else}
       <div class="circle-container">
@@ -164,8 +170,7 @@
   }
 
   .progress-circle {
-    transition: stroke-dashoffset 0.15s linear, stroke 0.5s ease;
-    filter: drop-shadow(0 0 12px currentColor);
+    transition: stroke-dashoffset 1.05s linear, stroke 0.5s ease;
   }
 
   .circle-content {
