@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { BreathingPractice } from '../../types/breathing';
-  import { trainingStore } from '../../stores/trainingStore.svelte';
+  import { breathingStore } from '../../stores/breathingStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
 
   interface Props {
@@ -12,7 +12,7 @@
   const t = $derived(localeStore.t);
 
   function handleStart(practice: BreathingPractice) {
-    trainingStore.startPractice(practice);
+    breathingStore.start(practice, 0);
   }
 
   function formatSettings(practice: BreathingPractice): string {

@@ -14,6 +14,7 @@
   const lastResult = $derived(trainingStore.lastResult);
 
   const practiceType = $derived(currentPractice?.type ?? null);
+  const isLastPractice = $derived(currentIndex >= totalPractices);
 
   // Completion is handled by executors via callbacks (no $effect).
   // Close = user pressed ✕ during practice.
@@ -119,11 +120,13 @@
       {/if}
 
       <button class="btn btn-primary" onclick={() => trainingStore.next()}>
-        {t.training.continue} →
+        {isLastPractice ? t.training.done : `${t.training.continue} →`}
       </button>
-      <button class="btn-text" onclick={() => trainingStore.stop()}>
-        {t.training.stopTraining}
-      </button>
+      {#if !isLastPractice}
+        <button class="btn-text" onclick={() => trainingStore.stop()}>
+          {t.training.stopTraining}
+        </button>
+      {/if}
     </div>
   </div>
 

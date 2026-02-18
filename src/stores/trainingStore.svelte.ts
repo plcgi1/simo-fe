@@ -91,7 +91,7 @@ function createTrainingStore() {
     machine.send({ type: 'PRACTICE_COMPLETE', result: result ?? null });
   }
 
-  /** Пользователь нажал "Продолжить" — запуск следующей практики */
+  /** Пользователь нажал "Продолжить" / "Завершить" */
   function next() {
     if (machinePhase !== 'practiceDone') {
       console.warn('[trainingStore] next() called but phase is', machinePhase);
@@ -99,14 +99,9 @@ function createTrainingStore() {
     }
 
     const isLast = currentIndex >= totalPractices;
-    machine.send({ type: 'CONTINUE' });
 
     if (isLast) {
-      // Тренировка завершена — сбросить сторы и отправить результаты
-      breathingStore.reset();
-      antisaccadeStore.reset();
-      simonTaskStore.reset();
-
+      // Тренировка завершена — отправить результаты и сразу сбросить (без экрана summary)
       const payload = {
         trainingSlug: currentTraining?.slug,
         startedAt: trainingStartedAt,
@@ -116,6 +111,10 @@ function createTrainingStore() {
       submitTrainingResult(payload)
         .then(() => console.log('[trainingStore] Results submitted'))
         .catch((err: unknown) => console.error('[trainingStore] Failed to submit results:', err));
+
+      stop();
+    } else {
+      machine.send({ type: 'CONTINUE' });
     }
   }
 
