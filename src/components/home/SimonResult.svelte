@@ -1,6 +1,7 @@
 <script lang="ts">
   import { simonTaskStore } from '../../stores/simonTaskStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
+  import { calculateCognitiveAge } from '../../utils/cognitiveAge';
 
   const t = $derived(localeStore.t);
   const result = $derived(simonTaskStore.sessionResult);
@@ -42,6 +43,13 @@
       </svg>
       <div class="accuracy-value">{result.accuracyPercent}%</div>
       <div class="accuracy-label">{t.result.accuracy}</div>
+    </div>
+
+    <!-- Cognitive Age -->
+    <div class="cognitive-age-block">
+      <span class="ca-value">{calculateCognitiveAge(result.simonEffectMs)}</span>
+      <span class="ca-label">{t.result.cognitiveAge}</span>
+      <span class="ca-detail">{t.result.simonEffect}: {Math.round(result.simonEffectMs)} {t.simon.ms}</span>
     </div>
 
     <div class="stats-grid">
@@ -138,6 +146,35 @@
     color: rgba(255, 255, 255, 0.5);
     z-index: 1;
     margin-top: -4px;
+  }
+
+  .cognitive-age-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .ca-value {
+    font-size: 36px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #64ccff, #7877c6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+
+  .ca-label {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.5);
+    text-transform: lowercase;
+  }
+
+  .ca-detail {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.3);
+    margin-top: 2px;
   }
 
   .stats-grid {

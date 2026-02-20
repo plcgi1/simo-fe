@@ -7,6 +7,16 @@ function delay(ms = FAKE_DELAY_MS) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+export async function getMe() {
+  await delay();
+  return {
+    username: 'Иван',
+    email: 'ivan@mail.ru',
+    avatarUrl: 'https://i.pravatar.cc/150?img=3',
+    paymentStatus: 'premium'
+  };
+}
+
 export async function fetchBreathingPractices() {
   await delay();
   return structuredClone(BREATHING_PRACTICES);

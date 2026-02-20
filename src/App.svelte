@@ -6,6 +6,7 @@
   import StatisticsScreen from './components/statistics/StatisticsScreen.svelte';
   import MoreScreen from './components/more/MoreScreen.svelte';
   import { initTelegram } from './services/telegram.js';
+  import { loadProfile } from './stores/user.svelte';
 
   let activeTab = $state<TabId>('home');
 
@@ -13,8 +14,9 @@
     activeTab = tab;
   }
 
-   onMount(async () => {
+  onMount(async () => {
     initTelegram();
+    loadProfile()
   });
 </script>
 

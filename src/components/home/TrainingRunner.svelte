@@ -2,6 +2,7 @@
   import { trainingStore } from '../../stores/trainingStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
   import { fetchSimonHistory } from '../../services/api';
+  import { calculateCognitiveAge } from '../../utils/cognitiveAge';
   import type { SimonSessionResult } from '../../types/simon';
   import SimonTask from './SimonTask.svelte';
   import BreathingTimer from './BreathingTimer.svelte';
@@ -155,6 +156,10 @@
             <span class="done-stat-value">{Math.round(lastResult.simon?.simonEffectMs ?? 0)}</span>
             <span class="done-stat-label">{t.result.simonEffect}</span>
           </div>
+          <div class="done-stat">
+            <span class="done-stat-value">{calculateCognitiveAge(lastResult.simon?.simonEffectMs ?? 40)}</span>
+            <span class="done-stat-label">{t.result.cognitiveAge}</span>
+          </div>
         </div>
         {#if isFirstSimon}
           <p class="remember-hint">{t.training.rememberResults}</p>
@@ -189,9 +194,31 @@
 
       <!-- Before/After comparison -->
       {#if hasComparison && simonBefore && simonAfter}
+        {@const ageBefore = calculateCognitiveAge(simonBefore.simonEffectMs)}
+        {@const ageAfter = calculateCognitiveAge(simonAfter.simonEffectMs)}
+        {@const ageDelta = ageAfter - ageBefore}
         {@const rtDelta = formatDelta(simonBefore.averageRtMs, simonAfter.averageRtMs, true)}
         {@const accDelta = formatDelta(simonBefore.accuracyPercent, simonAfter.accuracyPercent, false)}
         {@const seDelta = formatDelta(simonBefore.simonEffectMs, simonAfter.simonEffectMs, true)}
+
+        <!-- Cognitive Age before/after -->
+        <div class="age-comparison-card">
+          <p class="age-comparison-title">{t.training.cognitiveAge}</p>
+          <div class="age-numbers">
+            <div class="age-col">
+              <span class="age-big">{ageBefore}</span>
+              <span class="age-sub">{t.training.cognitiveAgeBefore}</span>
+            </div>
+            <span class="age-arrow">→</span>
+            <div class="age-col">
+              <span class="age-big">{ageAfter}</span>
+              <span class="age-sub">{t.training.cognitiveAgeAfter}</span>
+            </div>
+          </div>
+          <div class="age-delta" style="color: {ageDelta < 0 ? '#00e68a' : ageDelta > 0 ? '#ff4444' : 'rgba(255,255,255,0.5)'}">
+            {ageDelta > 0 ? '+' : ''}{ageDelta} {t.training.years} {ageDelta < 0 ? '↓' : ageDelta > 0 ? '↑' : ''}
+          </div>
+        </div>
 
         <div class="comparison-card">
           <div class="comparison-header">
@@ -506,6 +533,66 @@
     color: rgba(100, 204, 255, 0.7);
     font-style: italic;
     margin: 4px 0 8px;
+  }
+
+  /* Cognitive Age before/after card */
+  .age-comparison-card {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(100, 204, 255, 0.15);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .age-comparison-title {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.5);
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .age-numbers {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .age-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .age-big {
+    font-size: 48px;
+    font-weight: 800;
+    color: white;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .age-sub {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.4);
+    text-transform: lowercase;
+  }
+
+  .age-arrow {
+    font-size: 28px;
+    color: rgba(255, 255, 255, 0.3);
+    margin-top: -16px;
+  }
+
+  .age-delta {
+    font-size: 18px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Before/After comparison card */

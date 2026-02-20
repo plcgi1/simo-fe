@@ -1,19 +1,255 @@
 <script lang="ts">
   import { localeStore } from '../../stores/localeStore.svelte';
+  import { userProfile } from '../../stores/user.svelte.js';
+  import { fetchSimonHistory } from '../../services/api';
+  import { calculateCognitiveAge } from '../../utils/cognitiveAge';
+  import { onMount } from 'svelte';
+  import FocusHeatmap from './FocusHeatmap.svelte';
+  import TrendChart from './TrendChart.svelte';
+  import SessionHistory from './SessionHistory.svelte';
+  import PremiumOverlay from './PremiumOverlay.svelte';
+  import type { HistoryEntry } from '../../types/statistics';
+
+  // Mock heatmap data (realistic pattern: mornings better, evenings worse, weekends sparse)
+  const HEATMAP_SESSIONS = [
+    { day: 0, timeSlot: 0, es: 22 },
+    { day: 0, timeSlot: 1, es: 35 },
+    { day: 0, timeSlot: 2, es: 48 },
+    { day: 1, timeSlot: 0, es: 20 },
+    { day: 1, timeSlot: 1, es: 30 },
+    { day: 1, timeSlot: 2, es: 45 },
+    { day: 2, timeSlot: 0, es: 24 },
+    { day: 2, timeSlot: 1, es: 32 },
+    { day: 3, timeSlot: 0, es: 18 },
+    { day: 3, timeSlot: 1, es: 28 },
+    { day: 3, timeSlot: 2, es: 40 },
+    { day: 4, timeSlot: 0, es: 26 },
+    { day: 4, timeSlot: 1, es: 38 },
+    { day: 4, timeSlot: 2, es: 52 },
+    { day: 5, timeSlot: 1, es: 25 },
+    { day: 5, timeSlot: 2, es: 35 },
+    { day: 6, timeSlot: 1, es: 22 },
+  ];
 
   const t = $derived(localeStore.t);
+
+  const isFree = $derived(!$userProfile || $userProfile.paymentStatus === 'free');
+
+  let history = $state<HistoryEntry[]>([]);
+  let loaded = $state(false);
+
+  onMount(() => {
+    fetchSimonHistory().then(data => {
+      history = data;
+      loaded = true;
+    });
+  });
+
+  const hasData = $derived(history.length > 0);
+  const latest = $derived(hasData ? history[history.length - 1] : null);
+  const latestAge = $derived(latest ? calculateCognitiveAge(latest.simonEffectMs) : 0);
+  const best = $derived(
+    hasData
+      ? history.reduce((min, h) => h.simonEffectMs < min.simonEffectMs ? h : min)
+      : null
+  );
+  const bestAge = $derived(best ? calculateCognitiveAge(best.simonEffectMs) : 0);
+
+  // SVG arc parameters for biological clock
+  const ARC_MIN = 20;
+  const ARC_MAX = 80;
+  const RADIUS = 90;
+  const STROKE = 10;
+  const CENTER_X = 120;
+  const CENTER_Y = 110;
+  // Arc from 210° to 330° (bottom-open semicircle)
+  const START_ANGLE = 210;
+  const END_ANGLE = 330;
+  const ARC_SPAN = END_ANGLE - START_ANGLE;
+
+  function polarToCartesianSvg(cx: number, cy: number, r: number, angleDeg: number) {
+    const rad = (angleDeg * Math.PI) / 180;
+    return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+  }
+
+  // SVG arc path
+  const arcPath = $derived.by(() => {
+    const svgStart = -START_ANGLE;
+    const svgEnd = -END_ANGLE;
+    const s = polarToCartesianSvg(CENTER_X, CENTER_Y, RADIUS, svgStart);
+    const e = polarToCartesianSvg(CENTER_X, CENTER_Y, RADIUS, svgEnd);
+    return `M ${s.x} ${s.y} A ${RADIUS} ${RADIUS} 0 0 1 ${e.x} ${e.y}`;
+  });
+
+  // Arc total length for dash calculations
+  const arcLength = $derived((ARC_SPAN / 360) * 2 * Math.PI * RADIUS);
+
+  // Progress along arc (0-1) for the cognitive age marker
+  const ageProgress = $derived.by(() => {
+    if (!latest) return 0;
+    const clamped = Math.max(ARC_MIN, Math.min(ARC_MAX, latestAge));
+    return (clamped - ARC_MIN) / (ARC_MAX - ARC_MIN);
+  });
+
+  // Marker position on arc
+  const markerPos = $derived.by(() => {
+    const angle = START_ANGLE + ageProgress * ARC_SPAN;
+    const svgAngle = -angle;
+    return polarToCartesianSvg(CENTER_X, CENTER_Y, RADIUS, svgAngle);
+  });
+
+  // Color for age (green → yellow → red)
+  function ageColor(age: number): string {
+    const p = Math.max(0, Math.min(1, (age - ARC_MIN) / (ARC_MAX - ARC_MIN)));
+    if (p < 0.5) {
+      const t = p * 2;
+      const r = Math.round(0 + t * 255);
+      const g = Math.round(200 + t * 55);
+      const b = Math.round(100 * (1 - t));
+      return `rgb(${r}, ${g}, ${b})`;
+    } else {
+      const t = (p - 0.5) * 2;
+      const r = 255;
+      const g = Math.round(255 * (1 - t));
+      const b = 0;
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+  }
+
+  function shortDate(dateStr: string): string {
+    const d = new Date(dateStr);
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${d.getDate()} ${months[d.getMonth()]}`;
+  }
+
+  // Tick labels on the arc
+  const arcTicks = [20, 30, 40, 50, 60, 70, 80];
 </script>
 
 <div class="statistics-screen">
   <div class="container">
     <div class="header">
       <h1 class="title">{t.stats.title}</h1>
-      <p class="subtitle">{t.stats.subtitle}</p>
     </div>
-    <div class="placeholder-card">
-      <span class="placeholder-icon">📊</span>
-      <p class="placeholder-text">{t.stats.placeholder}</p>
-    </div>
+
+    {#if !loaded}
+      <div class="placeholder-card">
+        <div class="loading-spinner"></div>
+      </div>
+    {:else if !hasData}
+      <div class="placeholder-card">
+        <span class="placeholder-icon">📊</span>
+        <p class="placeholder-text">{t.stats.noData}</p>
+      </div>
+    {:else if latest}
+      <!-- Biological Clock Dial -->
+      <div class="dial-card">
+        <svg viewBox="0 0 240 160" class="dial-svg">
+          <!-- Gradient definition -->
+          <defs>
+            <linearGradient id="arcGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+              <stop offset="0%" stop-color="#00c864" />
+              <stop offset="40%" stop-color="#ffdd00" />
+              <stop offset="100%" stop-color="#ff3333" />
+            </linearGradient>
+          </defs>
+
+          <!-- Background arc track -->
+          <path
+            d={arcPath}
+            fill="none"
+            stroke="rgba(255, 255, 255, 0.08)"
+            stroke-width={STROKE}
+            stroke-linecap="round"
+          />
+
+          <!-- Colored progress arc -->
+          <path
+            d={arcPath}
+            fill="none"
+            stroke="url(#arcGrad)"
+            stroke-width={STROKE}
+            stroke-linecap="round"
+            stroke-dasharray={arcLength}
+            stroke-dashoffset={arcLength * (1 - ageProgress)}
+          />
+
+          <!-- Tick labels -->
+          {#each arcTicks as tick}
+            {@const tickProgress = (tick - ARC_MIN) / (ARC_MAX - ARC_MIN)}
+            {@const tickAngle = -(START_ANGLE + tickProgress * ARC_SPAN)}
+            {@const tickPos = polarToCartesianSvg(CENTER_X, CENTER_Y, RADIUS + 18, tickAngle)}
+            <text
+              x={tickPos.x}
+              y={tickPos.y}
+              text-anchor="middle"
+              dominant-baseline="central"
+              fill="rgba(255, 255, 255, 0.25)"
+              font-size="10"
+              font-weight="500"
+            >{tick}</text>
+          {/each}
+
+          <!-- Marker dot -->
+          <circle
+            cx={markerPos.x}
+            cy={markerPos.y}
+            r="8"
+            fill={ageColor(latestAge)}
+            stroke="white"
+            stroke-width="3"
+          />
+        </svg>
+
+        <!-- Center text overlay -->
+        <div class="dial-center">
+          <span class="dial-age" style="color: {ageColor(latestAge)}">{latestAge}</span>
+          <span class="dial-label">{t.stats.cognitiveAge}</span>
+        </div>
+      </div>
+
+      <!-- Mini metrics -->
+      <div class="metrics-row">
+        <div class="metric-card">
+          <span class="metric-value">{Math.round(latest.simonEffectMs)}</span>
+          <span class="metric-label">{t.stats.simonEffect}, {t.stats.ms}</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-value">{latest.accuracyPercent}%</span>
+          <span class="metric-label">{t.stats.accuracy}</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-value">{Math.round(latest.averageRtMs)}</span>
+          <span class="metric-label">{t.stats.avgRt}, {t.stats.ms}</span>
+        </div>
+      </div>
+
+      <!-- Sparkline trend -->
+      <PremiumOverlay {isFree}>
+        <TrendChart {history} />
+      </PremiumOverlay>
+
+      <!-- Session history -->
+      <PremiumOverlay {isFree}>
+        <SessionHistory {history} />
+      </PremiumOverlay>
+
+      <!-- Focus Heatmap -->
+      <PremiumOverlay {isFree}>
+        <FocusHeatmap sessions={HEATMAP_SESSIONS} userAge={52} />
+      </PremiumOverlay>
+
+      <!-- Best result -->
+      {#if best}
+        <PremiumOverlay {isFree}>
+          <div class="best-card">
+            <span class="best-label">{t.stats.bestResult}</span>
+            <span class="best-age" style="color: {ageColor(bestAge)}">{bestAge} {t.stats.years}</span>
+            <span class="best-detail">{Math.round(best.simonEffectMs)} {t.stats.ms} · {shortDate(best.date)}</span>
+          </div>
+        </PremiumOverlay>
+      {/if}
+    {/if}
   </div>
 </div>
 
@@ -30,7 +266,7 @@
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 16px;
   }
 
   .header {
@@ -48,15 +284,8 @@
     margin: 0 0 4px;
   }
 
-  .subtitle {
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.5);
-    margin: 0;
-  }
-
   .placeholder-card {
     background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 16px;
     padding: 48px 20px;
@@ -74,5 +303,122 @@
     font-size: 14px;
     color: rgba(255, 255, 255, 0.4);
     margin: 0;
+    text-align: center;
+  }
+
+  .loading-spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid rgba(255, 255, 255, 0.1);
+    border-top-color: #64ccff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Dial card */
+  .dial-card {
+    position: relative;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    padding: 16px 16px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .dial-svg {
+    width: 100%;
+    max-width: 280px;
+  }
+
+  .dial-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -10%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+  }
+
+  .dial-age {
+    font-size: 48px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dial-label {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.45);
+    margin-top: 4px;
+    text-transform: lowercase;
+  }
+
+  /* Metrics row */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+
+  .metric-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    padding: 14px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .metric-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: white;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metric-label {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.4);
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  /* Best result card */
+  .best-card {
+    background: rgba(100, 204, 255, 0.04);
+    border: 1px solid rgba(100, 204, 255, 0.15);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .best-label {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.5);
+    flex: 1;
+  }
+
+  .best-age {
+    font-size: 18px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .best-detail {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.35);
+    flex-shrink: 0;
   }
 </style>
