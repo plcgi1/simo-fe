@@ -96,4 +96,15 @@ export const TRAININGS: Training[] = [
       { type: 'simon' },
     ],
   },
+  {
+    slug: 'cognitive-control-2',
+    icon: '🎯',
+    sortBy: 4,
+    type: 'free',
+    practices: [
+      { type: 'simon' },
+      { type: 'breathing', breathingSlug: 'ladder-to-calm', settingsIndex: 0 },
+      { type: 'simon' },
+    ],
+  }
 ];

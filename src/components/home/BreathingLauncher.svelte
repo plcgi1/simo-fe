@@ -16,6 +16,10 @@
   }
 
   function formatSettings(practice: BreathingPractice): string {
+    if (practice.settings.length > 1) {
+      const totalRounds = practice.settings.reduce((sum, s) => sum + s.rounds, 0);
+      return `${practice.settings.length} ${t.breathing.levels} · ${totalRounds} ${t.breathing.rounds}`;
+    }
     const s = practice.settings[0];
     const parts: string[] = [];
     if (s.inhale) parts.push(`${s.inhale}${t.breathing.secInhale}`);

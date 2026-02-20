@@ -51,19 +51,7 @@
    function handleStartSimon() {
     simonTaskStore.startSession();
   }
-
-  function handleTestTraining() {
-    const testTraining = {
-      slug: 'test-training',
-      icon: '🧪',
-      sortBy: 0,
-      type: 'custom',
-      practices: [
-        { type: 'simon' },
-      ],
-    };
-    trainingStore.start(testTraining);
-  }
+ 
 </script>
 
 {#if showTraining}
@@ -103,25 +91,8 @@
         <div class="simon-start">▶</div>
       </button>
 
-      <!-- Test Training card -->
-      <div class="test-training-container">
-        <button class="test-training-card" onclick={handleTestTraining}>
-          <div class="test-visual">
-            <div class="test-circle"></div>
-          </div>
-          <div class="test-info">
-            <h2 class="test-title">Test Training</h2>
-            <p class="test-desc">Test single practice training</p>
-          </div>
-          <div class="test-start">▶</div>
-        </button>
-      </div>
-
       <!-- Trainings -->
       <TrainingLauncher {trainings} {practices} />
-
-      <!-- Breathing practices -->
-      <BreathingLauncher {practices} />
     </div>
   </div>
 {/if}

@@ -18,6 +18,8 @@
   const currentPhase = $derived(breathingStore.currentPhase);
   const practiceSlug = $derived(breathingStore.currentPractice?.slug ?? '');
   const practiceName = $derived(t.breathing.practices[practiceSlug]?.name ?? practiceSlug);
+  const currentSettingsIndex = $derived(breathingStore.currentSettingsIndex);
+  const totalSettingsCount = $derived(breathingStore.totalSettingsCount);
 
   const phaseLabels = $derived<Record<BreathingPhase, string>>({
     inhale: t.breathing.inhale,
@@ -92,6 +94,12 @@
           <span class="countdown">{displayTime}</span>
         </div>
       </div>
+
+      {#if totalSettingsCount > 1}
+        <div class="level-info">
+          {t.breathing.level} {currentSettingsIndex + 1} {t.breathing.roundOf} {totalSettingsCount}
+        </div>
+      {/if}
 
       <div class="round-info">
         {t.breathing.round} {currentRound + 1} {t.breathing.roundOf} {totalRounds}
@@ -196,6 +204,12 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: white;
+  }
+
+  .level-info {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(100, 204, 255, 0.6);
   }
 
   .round-info {

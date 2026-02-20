@@ -12,6 +12,8 @@ function createBreathingStore() {
   let sessionPhase = $state<BreathingSessionPhase>('idle');
   let currentPractice = $state<BreathingPractice | null>(null);
   let settings = $state<BreathingSettings | null>(null);
+  let settingsArray = $state<BreathingSettings[]>([]);
+  let currentSettingsIndex = $state(0);
   let currentPhase = $state<BreathingPhase>('inhale');
   let currentRound = $state(0);
   let totalRounds = $state(0);
@@ -169,7 +171,9 @@ function createBreathingStore() {
     handlerVersion++;
 
     currentPractice = practice;
-    settings = practice.settings[settingsIndex];
+    settingsArray = practice.settings;
+    currentSettingsIndex = settingsIndex;
+    settings = settingsArray[currentSettingsIndex];
     totalRounds = settings.rounds;
     currentRound = 0;
     sessionPhase = 'active';
@@ -254,12 +258,38 @@ function createBreathingStore() {
     _onComplete = cb;
   }
 
+  function advanceSettings() {
+    currentSettingsIndex++;
+    settings = settingsArray[currentSettingsIndex];
+    totalRounds = settings.rounds;
+    currentRound = 0;
+
+    sessionStartAudioTime = breathingSoundService.getAudioTime();
+
+    breathingSoundService.scheduleAllBeeps(
+      PHASE_ORDER,
+      (phase) => getPhaseDuration(phase),
+      0,
+      totalRounds,
+    );
+
+    startPhase('inhale');
+  }
+
   function complete() {
     timerWorker.postMessage('stop');
     timerWorker.onmessage = null;
     handlerVersion++;
-    sessionPhase = 'completed';
     breathingSoundService.cancelScheduled();
+
+    // Есть следующий уровень settings?
+    if (currentSettingsIndex < settingsArray.length - 1) {
+      advanceSettings();
+      return;
+    }
+
+    // Настоящее завершение
+    sessionPhase = 'completed';
     document.removeEventListener('visibilitychange', handleVisibilityChange);
     const cb = _onComplete;
     _onComplete = null;
@@ -274,6 +304,8 @@ function createBreathingStore() {
     sessionPhase = 'idle';
     currentPractice = null;
     settings = null;
+    settingsArray = [];
+    currentSettingsIndex = 0;
     currentPhase = 'inhale';
     currentRound = 0;
     totalRounds = 0;
@@ -297,6 +329,8 @@ function createBreathingStore() {
     get progress() { return progress; },
     get roundProgress() { return roundProgress; },
     get isActive() { return isActive; },
+    get currentSettingsIndex() { return currentSettingsIndex; },
+    get totalSettingsCount() { return settingsArray.length; },
     start,
     pause,
     resume,

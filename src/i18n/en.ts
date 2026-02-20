@@ -62,6 +62,8 @@ export const en: Translations = {
     secInhale: 's inhale',
     secHold: 's hold',
     secExhale: 's exhale',
+    level: 'Level',
+    levels: 'levels',
     practices: {
       'box-breathing': {
         name: 'Box Breathing',
@@ -86,6 +88,14 @@ export const en: Translations = {
       'cyclic-sighing': {
         name: 'Cyclic Sighing',
         desc: 'Stanford method. Exhale twice as long as inhale — proven best way to reduce stress in 5 minutes.',
+      },
+      'lion': {
+        name: "Lion's Breath",
+        desc: 'Simhasana technique from Hatha yoga. Releases tension in facial muscles, throat, and chest.',
+      },
+      'ladder-to-calm': {
+        name: 'Ladder to Calm',
+        desc: 'CBT technique: gradually lengthening exhale to gently ease out of anxiety.',
       },
     },
   },
