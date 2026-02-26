@@ -22,10 +22,14 @@
   let practices = $state<BreathingPractice[]>([]);
 
   onMount(async () => {
-    [trainings, practices] = await Promise.all([
-      fetchTrainings(),
-      fetchBreathingPractices(),
-    ]);
+    try {
+      [trainings, practices] = await Promise.all([
+        fetchTrainings(),
+        fetchBreathingPractices(),
+      ]);
+    } catch (e) {
+      console.error('[HomeScreen] error loading data:', e);
+    }
   });
 
   const t = $derived(localeStore.t);
@@ -73,7 +77,7 @@
     <div class="container">
       <div class="header">
         <div class="header-logo">
-          <img src="/icon-512-512.png" alt="Simo" class="header-icon" />
+          <img src="/icon.png" alt="Simo" class="header-icon" />
           <h1 class="title">Simo</h1>
         </div>
         <p class="subtitle">{t.home.subtitle}</p>

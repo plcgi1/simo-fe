@@ -5,17 +5,25 @@ export type PracticeType = 'breathing' | 'antisaccade' | 'simon' | 'timerDivider
 
 export interface TrainingPractice {
   type: PracticeType;
+  slug?: string;
   breathingSlug?: string;
   settingsIndex?: number;
   antisaccadeConfig?: Partial<AntisaccadeConfig>;
-  seconds?: number; // для timerDivider, default 5
+  seconds?: number;
+  name?: { i18n: { en: string; ru: string } };
+  description?: { i18n: { en: string; ru: string } };
+  settings?: any;
+  icon?: string;
 }
 
 export interface Training {
+  id?: string;
   slug: string;
-  icon: string;
+  icon?: string;
   sortBy: number;
   type: 'free' | 'premium';
+  name?: { i18n: { en: string; ru: string } };
+  description?: { i18n: { en: string; ru: string } };
   practices: TrainingPractice[];
 }
 
@@ -26,19 +34,28 @@ export function getBreathingPractice(slug: string, practices: BreathingPractice[
 export function getTrainingEstimatedSeconds(training: Training, practices: BreathingPractice[]): number {
   let total = 0;
   for (const tp of training.practices) {
-    if (tp.type === 'breathing' && tp.breathingSlug) {
-      const bp = getBreathingPractice(tp.breathingSlug, practices);
-      if (bp) {
-        const s = bp.settings[tp.settingsIndex ?? 0];
-        total += (s.inhale + s.holdIn + s.exhale + s.holdOut) * s.rounds;
+    if (tp.type === 'breathing') {
+      const slug = tp.slug || tp.breathingSlug;
+      if (slug) {
+        const bp = getBreathingPractice(slug, practices);
+        if (bp) {
+          const s = bp.settings[tp.settingsIndex ?? 0];
+          if (s) {
+            total += (s.inhale + s.holdIn + s.exhale + s.holdOut) * s.rounds;
+          }
+        }
+      } else if (tp.settings) {
+        const s = tp.settings[tp.settingsIndex ?? 0];
+        if (s) {
+          total += (s.inhale + s.holdIn + s.exhale + s.holdOut) * s.rounds;
+        }
       }
     } else if (tp.type === 'antisaccade') {
-      // Среднее время на одну пробу: fixation (1s) + response (~0.5s) + feedback (0.8s) = ~2.3s
       const totalTrials = tp.antisaccadeConfig?.totalTrials ?? 20;
       total += totalTrials * 2.3;
     } else if (tp.type === 'simon') {
-      // 20 проб × ~2.3s
-      total += 20 * 2.3;
+      const simonTrials = tp.antisaccadeConfig?.totalTrials ?? 20;
+      total += simonTrials * 2.3;
     }
   }
   return total;
@@ -92,19 +109,9 @@ export const TRAININGS: Training[] = [
       { type: 'simon' },
       { type: 'antisaccade', antisaccadeConfig: { totalTrials: 20 } },
       { type: 'breathing', breathingSlug: 'box-breathing', settingsIndex: 0 },
+      { type: 'breathing', breathingSlug: 'ladder-to-calm', settingsIndex: 0 },
       { type: 'antisaccade', antisaccadeConfig: { totalTrials: 20 } },
       { type: 'simon' },
     ],
-  },
-  {
-    slug: 'cognitive-control-2',
-    icon: '🎯',
-    sortBy: 4,
-    type: 'free',
-    practices: [
-      { type: 'simon' },
-      { type: 'breathing', breathingSlug: 'ladder-to-calm', settingsIndex: 0 },
-      { type: 'simon' },
-    ],
-  }
+  },  
 ];

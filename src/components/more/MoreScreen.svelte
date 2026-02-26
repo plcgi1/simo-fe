@@ -1,17 +1,13 @@
 <script lang="ts">
   import { localeStore } from '../../stores/localeStore.svelte';
   import FaqScreen from './FaqScreen.svelte';
-  import PremiumScreen from './PremiumScreen.svelte';
 
   const t = $derived(localeStore.t);
 
   let showFaq = $state(false);
-  let showUpgrade = $state(false);
 </script>
 
-{#if showUpgrade}
-  <PremiumScreen onBack={() => { showUpgrade = false; }} userAge={52} />
-{:else if showFaq}
+{#if showFaq}
   <FaqScreen onBack={() => { showFaq = false; }} />
 {:else}
   <div class="more-screen">
@@ -22,13 +18,6 @@
       </div>
 
       <div class="menu-list">
-        <button class="menu-item" onclick={() => { showUpgrade = true; }}>
-          <span class="menu-icon-box" style="background: rgba(0, 255, 136, 0.1); border-color: rgba(0, 255, 136, 0.2);">
-            <span class="menu-icon premium-icon" style="color: #00ff88;">⭐</span>
-          </span>
-          <span class="menu-label">{t.premium.menuLabel}</span>
-          <span class="menu-arrow">›</span>
-        </button>
         <button class="menu-item" onclick={() => { showFaq = true; }}>
           <span class="menu-icon">?</span>
           <span class="menu-label">{t.more.faq}</span>
@@ -121,21 +110,6 @@
 
   .menu-label {
     flex: 1;
-  }
-
-  .menu-icon-box {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    border: 1px solid;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .premium-icon {
-    font-size: 16px;
   }
 
   .menu-arrow {

@@ -10,26 +10,20 @@
   import PremiumOverlay from './PremiumOverlay.svelte';
   import type { HistoryEntry } from '../../types/statistics';
 
-  // Mock heatmap data (realistic pattern: mornings better, evenings worse, weekends sparse)
-  const HEATMAP_SESSIONS = [
-    { day: 0, timeSlot: 0, es: 22 },
-    { day: 0, timeSlot: 1, es: 35 },
-    { day: 0, timeSlot: 2, es: 48 },
-    { day: 1, timeSlot: 0, es: 20 },
-    { day: 1, timeSlot: 1, es: 30 },
-    { day: 1, timeSlot: 2, es: 45 },
-    { day: 2, timeSlot: 0, es: 24 },
-    { day: 2, timeSlot: 1, es: 32 },
-    { day: 3, timeSlot: 0, es: 18 },
-    { day: 3, timeSlot: 1, es: 28 },
-    { day: 3, timeSlot: 2, es: 40 },
-    { day: 4, timeSlot: 0, es: 26 },
-    { day: 4, timeSlot: 1, es: 38 },
-    { day: 4, timeSlot: 2, es: 52 },
-    { day: 5, timeSlot: 1, es: 25 },
-    { day: 5, timeSlot: 2, es: 35 },
-    { day: 6, timeSlot: 1, es: 22 },
-  ];
+  // Transform history into heatmap sessions
+  // day: 0 (Mon) .. 6 (Sun), timeSlot: 0 (Morning <12), 1 (Day 12-18), 2 (Evening >=18)
+  function toHeatmapSessions(entries: HistoryEntry[]) {
+    return entries
+      .filter(e => e.completedAt && e.simonEffectMs != null)
+      .map(e => {
+        const d = new Date(e.completedAt);
+        const jsDay = d.getDay(); // 0=Sun, 1=Mon ... 6=Sat
+        const day = jsDay === 0 ? 6 : jsDay - 1; // 0=Mon .. 6=Sun
+        const hour = d.getHours();
+        const timeSlot = hour < 12 ? 0 : hour < 18 ? 1 : 2;
+        return { day, timeSlot, es: e.simonEffectMs };
+      });
+  }
 
   const t = $derived(localeStore.t);
 
@@ -46,6 +40,7 @@
   });
 
   const hasData = $derived(history.length > 0);
+  const heatmapSessions = $derived(toHeatmapSessions(history));
   const latest = $derived(hasData ? history[history.length - 1] : null);
   const latestAge = $derived(latest ? calculateCognitiveAge(latest.simonEffectMs) : 0);
   const best = $derived(
@@ -236,7 +231,7 @@
 
       <!-- Focus Heatmap -->
       <PremiumOverlay {isFree}>
-        <FocusHeatmap sessions={HEATMAP_SESSIONS} userAge={52} />
+        <FocusHeatmap sessions={heatmapSessions} userAge={52} />
       </PremiumOverlay>
 
       <!-- Best result -->

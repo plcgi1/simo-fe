@@ -20,10 +20,24 @@ export interface PracticeExecutor {
  */
 class BreathingExecutor implements PracticeExecutor {
   async start(practice: TrainingPractice, onComplete?: (result: Record<string, any>) => void) {
-    if (!practice.breathingSlug) {
-      throw new Error('breathingSlug is required for breathing practice');
+    const slug = practice.slug || practice.breathingSlug;
+    if (!slug) {
+      throw new Error('slug or breathingSlug is required for breathing practice');
     }
-    const bp = await fetchBreathingPracticeBySlug(practice.breathingSlug);
+    
+    let bp;
+    if (practice.settings) {
+      bp = {
+        slug,
+        icon: practice.icon || '🌬️',
+        settings: practice.settings,
+        type: 'free',
+        price: 0,
+      };
+    } else {
+      bp = await fetchBreathingPracticeBySlug(slug);
+    }
+    
     if (bp) {
       if (onComplete) {
         const settingsIndex = practice.settingsIndex ?? 0;
@@ -31,7 +45,7 @@ class BreathingExecutor implements PracticeExecutor {
           onComplete({
             type: 'breathing',
             breathingSlug: bp.slug,
-            totalRounds: bp.settings[settingsIndex].rounds,
+            totalRounds: bp.settings[settingsIndex]?.rounds ?? 0,
           });
         });
       }

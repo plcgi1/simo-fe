@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { Training } from '../../types/training';
   import type { BreathingPractice } from '../../types/breathing';
-  import { getBreathingPractice, getTrainingEstimatedSeconds } from '../../types/training';
   import { trainingStore } from '../../stores/trainingStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
 
@@ -13,17 +12,15 @@
   let { trainings, practices }: Props = $props();
 
   const t = $derived(localeStore.t);
+  const locale = $derived(localeStore.locale);
 
-  function handleClick(training: Training) {
-    trainingStore.openDetail(training);
-  }
-
-  function getPracticeIcons(training: Training): string[] {
+  function getPracticeIcons(training: Training, practicesList: BreathingPractice[]): string[] {
     return training.practices
       .filter(tp => tp.type !== 'timerDivider')
       .map(tp => {
-        if (tp.type === 'breathing' && tp.breathingSlug) {
-          return getBreathingPractice(tp.breathingSlug, practices)?.icon ?? '';
+        if (tp.icon) return tp.icon;
+        if (tp.type === 'breathing' && tp.slug) {
+          return practicesList.find(p => p.slug === tp.slug)?.icon ?? '';
         }
         if (tp.type === 'antisaccade') return '⚡';
         if (tp.type === 'simon') return '🧠';
@@ -32,10 +29,44 @@
       .filter(Boolean);
   }
 
-  function formatEstimatedTime(training: Training): string {
-    const seconds = getTrainingEstimatedSeconds(training, practices);
-    const minutes = Math.ceil(seconds / 60);
+  const practiceIconsMap = $derived(
+    new Map(trainings.map(t => [t.slug, getPracticeIcons(t, practices)]))
+  );
+
+  function handleClick(training: Training) {
+    trainingStore.openDetail(training);
+  }
+
+  function getTrainingName(training: Training): string {
+    if (training.name?.i18n) {
+      return training.name.i18n[locale] || training.name.i18n.en || training.slug;
+    }
+    return t.training.trainings[training.slug]?.name ?? training.slug;
+  }
+
+  function getTrainingTime(training: Training): string {
+    let total = 0;
+    for (const tp of training.practices) {
+      if (tp.type === 'breathing' && tp.slug) {
+        const bp = practices.find(p => p.slug === tp.slug);
+        if (bp && bp.settings) {
+          const s = bp.settings[tp.settingsIndex ?? 0];
+          if (s) {
+            total += (s.inhale + s.holdIn + s.exhale + s.holdOut) * s.rounds;
+          }
+        }
+      } else if (tp.type === 'antisaccade') {
+        total += (tp.antisaccadeConfig?.totalTrials ?? 20) * 2.3;
+      } else if (tp.type === 'simon') {
+        total += 20 * 2.3;
+      }
+    }
+    const minutes = Math.ceil(total / 60);
     return `~${minutes} ${t.training.min}`;
+  }
+
+  function getTrainingIcon(training: Training): string {
+    return training.icon ?? '📋';
   }
 </script>
 
@@ -44,17 +75,17 @@
 
   {#each trainings as training}
     <button class="training-card" onclick={() => handleClick(training)}>
-      <div class="training-icon">{training.icon}</div>
+      <div class="training-icon">{getTrainingIcon(training)}</div>
       <div class="training-info">
-        <div class="training-name">{t.training.trainings[training.slug]?.name ?? training.slug}</div>
+        <div class="training-name">{getTrainingName(training)}</div>
         <div class="training-meta">
           <span class="practice-icons">
-            {#each getPracticeIcons(training) as icon, i}
+            {#each practiceIconsMap.get(training.slug) || [] as icon, i}
               {#if i > 0}<span class="icon-separator">→</span>{/if}
               <span>{icon}</span>
             {/each}
           </span>
-          <span class="training-time">{formatEstimatedTime(training)}</span>
+          <span class="training-time">{getTrainingTime(training)}</span>
         </div>
       </div>
     </button>

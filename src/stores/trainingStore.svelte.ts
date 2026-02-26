@@ -112,7 +112,7 @@ function createTrainingStore() {
     if (isLast) {
       // Тренировка завершена — отправить результаты и перейти к экрану summary
       const payload = {
-        trainingSlug: currentTraining?.slug,
+        trainingId: currentTraining?.id,
         startedAt: trainingStartedAt,
         completedAt: Date.now(),
         practiceResults,

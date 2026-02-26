@@ -5,6 +5,7 @@
   import { getBreathingPractice, getTrainingEstimatedSeconds } from '../../types/training';
   import { fetchBreathingPractices } from '../../services/api';
   import type { BreathingPractice } from '../../types/breathing';
+  import type { TrainingPractice } from '../../types/training';
 
   let practices = $state<BreathingPractice[]>([]);
 
@@ -13,25 +14,71 @@
   });
 
   const t = $derived(localeStore.t);
+  const locale = $derived(localeStore.locale);
   const training = $derived(trainingStore.currentTraining);
-  const trainingName = $derived(
-    training ? (t.training.trainings[training.slug]?.name ?? training.slug) : ''
-  );
+  
+  const trainingName = $derived.by(() => {
+    if (!training) return '';
+    if (training.name?.i18n) {
+      return training.name.i18n[locale] || training.name.i18n.en || training.slug;
+    }
+    return t.training.trainings[training.slug]?.name ?? training.slug;
+  });
+
+  const trainingIcon = $derived(training?.icon ?? '📋');
 
   const estimatedMinutes = $derived(
     training ? Math.ceil(getTrainingEstimatedSeconds(training, practices) / 60) : 0
   );
 
-  function formatSettings(slug: string, settingsIndex: number): string {
-    const bp = getBreathingPractice(slug, practices);
-    if (!bp) return '';
-    const s = bp.settings[settingsIndex ?? 0];
-    const parts: string[] = [];
-    if (s.inhale) parts.push(`${s.inhale}${t.breathing.secInhale}`);
-    if (s.holdIn) parts.push(`${s.holdIn}${t.breathing.secHold}`);
-    if (s.exhale) parts.push(`${s.exhale}${t.breathing.secExhale}`);
-    if (s.holdOut) parts.push(`${s.holdOut}${t.breathing.secHold}`);
-    return parts.join(' · ') + ` · ${s.rounds} ${t.breathing.rounds}`;
+  function formatSettings(practice: TrainingPractice): string {
+    if (practice.type === 'breathing') {
+      const slug = practice.slug || practice.breathingSlug;
+      if (!slug) return '';
+      const bp = getBreathingPractice(slug, practices);
+      if (!bp) return '';
+      const s = bp.settings[practice.settingsIndex ?? 0];
+      if (!s) return '';
+      const parts: string[] = [];
+      if (s.inhale) parts.push(`${s.inhale}${t.breathing.secInhale}`);
+      if (s.holdIn) parts.push(`${s.holdIn}${t.breathing.secHold}`);
+      if (s.exhale) parts.push(`${s.exhale}${t.breathing.secExhale}`);
+      if (s.holdOut) parts.push(`${s.holdOut}${t.breathing.secHold}`);
+      return parts.join(' · ') + ` · ${s.rounds} ${t.breathing.rounds}`;
+    }
+    if (practice.type === 'antisaccade' || practice.type === 'simon') {
+      return `${practice.antisaccadeConfig?.totalTrials ?? 20} trials`;
+    }
+    return '';
+  }
+
+  function getPracticeName(practice: TrainingPractice): string {
+    if (practice.name?.i18n) {
+      return practice.name.i18n[locale] || practice.name.i18n.en || practice.slug || practice.type;
+    }
+    if (practice.type === 'breathing') {
+      const slug = practice.slug || practice.breathingSlug;
+      if (slug) {
+        return t.breathing.practices[slug]?.name ?? slug;
+      }
+    }
+    if (practice.type === 'antisaccade') return t.antisaccade.title;
+    if (practice.type === 'simon') return t.simon.title;
+    return practice.type;
+  }
+
+  function getPracticeIcon(practice: TrainingPractice): string {
+    if (practice.icon) return practice.icon;
+    if (practice.type === 'breathing') {
+      const slug = practice.slug || practice.breathingSlug;
+      if (slug) {
+        const bp = practices.find(p => p.slug === slug);
+        return bp?.icon ?? '';
+      }
+    }
+    if (practice.type === 'antisaccade') return '⚡';
+    if (practice.type === 'simon') return '🧠';
+    return '';
   }
 
   function handleBack() {
@@ -50,7 +97,7 @@
 
   {#if training}
     <div class="detail-body">
-      <div class="detail-icon">{training.icon}</div>
+      <div class="detail-icon">{trainingIcon}</div>
       <h2 class="detail-title">{trainingName}</h2>
       <p class="detail-meta">
         ~{estimatedMinutes} {t.training.min} · {training.practices.filter(p => p.type !== 'timerDivider').length} {t.training.practices}
@@ -60,31 +107,15 @@
         {#each training.practices.filter(tp => tp.type !== 'timerDivider') as tp, i}
           <div class="practice-item">
             <div class="practice-number">{i + 1}</div>
-            {#if tp.type === 'breathing' && tp.breathingSlug}
-              {@const bp = getBreathingPractice(tp.breathingSlug, practices)}
-              {#if bp}
-                <div class="practice-icon">{bp.icon}</div>
-                <div class="practice-info">
-                  <div class="practice-name">
-                    {t.breathing.practices[bp.slug]?.name ?? bp.slug}
-                  </div>
-                  <div class="practice-settings">
-                    {formatSettings(bp.slug, tp.settingsIndex ?? 0)}
-                  </div>
-                </div>
-              {/if}
-            {:else if tp.type === 'antisaccade'}
-              <div class="practice-icon">⚡</div>
-              <div class="practice-info">
-                <div class="practice-name">{t.antisaccade.title}</div>
-                <div class="practice-settings">{tp.antisaccadeConfig?.totalTrials ?? 20} trials</div>
+            <div class="practice-icon">{getPracticeIcon(tp)}</div>
+            <div class="practice-info">
+              <div class="practice-name">
+                {getPracticeName(tp)}
               </div>
-            {:else if tp.type === 'simon'}
-              <div class="practice-icon">🧠</div>
-              <div class="practice-info">
-                <div class="practice-name">{t.simon.title}</div>
+              <div class="practice-settings">
+                {formatSettings(tp)}
               </div>
-            {/if}
+            </div>
           </div>
         {/each}
       </div>
