@@ -1,17 +1,8 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { trainingStore } from '../../stores/trainingStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
-  import { getBreathingPractice, getTrainingEstimatedSeconds } from '../../types/training';
-  import { fetchBreathingPractices } from '../../services/api';
-  import type { BreathingPractice } from '../../types/breathing';
   import type { TrainingPractice } from '../../types/training';
 
-  let practices = $state<BreathingPractice[]>([]);
-
-  onMount(async () => {
-    practices = await fetchBreathingPractices();
-  });
 
   const t = $derived(localeStore.t);
   const locale = $derived(localeStore.locale);
@@ -27,17 +18,25 @@
 
   const trainingIcon = $derived(training?.icon ?? '📋');
 
-  const estimatedMinutes = $derived(
-    training ? Math.ceil(getTrainingEstimatedSeconds(training, practices) / 60) : 0
-  );
+  const estimatedMinutes = $derived.by(() => {
+    if (!training) return 0;
+    let total = 0;
+    for (const tp of training.practices) {
+      if (tp.type === 'breathing' && tp.settings) {
+        const s = tp.settings[tp.settingsIndex ?? 0];
+        if (s) total += (s.inhale + s.holdIn + s.exhale + s.holdOut) * s.rounds;
+      } else if (tp.type === 'antisaccade') {
+        total += (tp.antisaccadeConfig?.totalTrials ?? 20) * 2.3;
+      } else if (tp.type === 'simon') {
+        total += 20 * 2.3;
+      }
+    }
+    return Math.ceil(total / 60);
+  });
 
   function formatSettings(practice: TrainingPractice): string {
-    if (practice.type === 'breathing') {
-      const slug = practice.slug || practice.breathingSlug;
-      if (!slug) return '';
-      const bp = getBreathingPractice(slug, practices);
-      if (!bp) return '';
-      const s = bp.settings[practice.settingsIndex ?? 0];
+    if (practice.type === 'breathing' && practice.settings) {
+      const s = practice.settings[practice.settingsIndex ?? 0];
       if (!s) return '';
       const parts: string[] = [];
       if (s.inhale) parts.push(`${s.inhale}${t.breathing.secInhale}`);
@@ -69,16 +68,9 @@
 
   function getPracticeIcon(practice: TrainingPractice): string {
     if (practice.icon) return practice.icon;
-    if (practice.type === 'breathing') {
-      const slug = practice.slug || practice.breathingSlug;
-      if (slug) {
-        const bp = practices.find(p => p.slug === slug);
-        return bp?.icon ?? '';
-      }
-    }
     if (practice.type === 'antisaccade') return '⚡';
     if (practice.type === 'simon') return '🧠';
-    return '';
+    return '🌬️';
   }
 
   function handleBack() {

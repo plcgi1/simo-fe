@@ -2,7 +2,6 @@ import type { PracticeType, TrainingPractice } from '../types/training';
 import { breathingStore } from '../stores/breathingStore.svelte';
 import { antisaccadeStore } from '../stores/antisaccadeStore.svelte';
 import { simonTaskStore } from '../stores/simonTaskStore.svelte';
-import { fetchBreathingPracticeBySlug } from './api';
 
 /**
  * Общий интерфейс для выполнения практик
@@ -25,20 +24,15 @@ class BreathingExecutor implements PracticeExecutor {
       throw new Error('slug or breathingSlug is required for breathing practice');
     }
     
-    let bp;
-    if (practice.settings) {
-      bp = {
-        slug,
-        icon: practice.icon || '🌬️',
-        settings: practice.settings,
-        type: 'free',
-        price: 0,
-      };
-    } else {
-      bp = await fetchBreathingPracticeBySlug(slug);
-    }
-    
-    if (bp) {
+    const bp = {
+      slug,
+      icon: practice.icon || '🌬️',
+      settings: practice.settings,
+      type: 'free' as const,
+      price: 0,
+    };
+
+    if (bp.settings) {
       if (onComplete) {
         const settingsIndex = practice.settingsIndex ?? 0;
         breathingStore.setOnComplete(() => {

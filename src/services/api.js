@@ -1,12 +1,6 @@
-import { BREATHING_PRACTICES } from '../types/breathing';
 import { initUserAuthData } from './telegram';
 
 const API_BASE = 'http://localhost:3000/api';
-const FAKE_DELAY_MS = 300;
-
-function delay(ms = FAKE_DELAY_MS) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 /**
  * Базовый fetch-запрос к бэкенду с авторизацией через Telegram initData
@@ -34,17 +28,6 @@ async function apiFetch(path, options = {}) {
 
 export async function getMe() {
   return apiFetch('/user/me');
-}
-
-export async function fetchBreathingPractices() {
-  await delay();
-  return structuredClone(BREATHING_PRACTICES);
-}
-
-export async function fetchBreathingPracticeBySlug(slug) {
-  await delay();
-  const practice = BREATHING_PRACTICES.find((p) => p.slug === slug);
-  return practice ? structuredClone(practice) : null;
 }
 
 export async function fetchTrainings() {

@@ -1,27 +1,22 @@
 <script lang="ts">
   import type { Training } from '../../types/training';
-  import type { BreathingPractice } from '../../types/breathing';
   import { trainingStore } from '../../stores/trainingStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
 
   interface Props {
     trainings: Training[];
-    practices: BreathingPractice[];
   }
 
-  let { trainings, practices }: Props = $props();
+  let { trainings }: Props = $props();
 
   const t = $derived(localeStore.t);
   const locale = $derived(localeStore.locale);
 
-  function getPracticeIcons(training: Training, practicesList: BreathingPractice[]): string[] {
+  function getPracticeIcons(training: Training): string[] {
     return training.practices
       .filter(tp => tp.type !== 'timerDivider')
       .map(tp => {
         if (tp.icon) return tp.icon;
-        if (tp.type === 'breathing' && tp.slug) {
-          return practicesList.find(p => p.slug === tp.slug)?.icon ?? '';
-        }
         if (tp.type === 'antisaccade') return '⚡';
         if (tp.type === 'simon') return '🧠';
         return '';
@@ -30,7 +25,7 @@
   }
 
   const practiceIconsMap = $derived(
-    new Map(trainings.map(t => [t.slug, getPracticeIcons(t, practices)]))
+    new Map(trainings.map(t => [t.slug, getPracticeIcons(t)]))
   );
 
   function handleClick(training: Training) {
@@ -47,13 +42,10 @@
   function getTrainingTime(training: Training): string {
     let total = 0;
     for (const tp of training.practices) {
-      if (tp.type === 'breathing' && tp.slug) {
-        const bp = practices.find(p => p.slug === tp.slug);
-        if (bp && bp.settings) {
-          const s = bp.settings[tp.settingsIndex ?? 0];
-          if (s) {
-            total += (s.inhale + s.holdIn + s.exhale + s.holdOut) * s.rounds;
-          }
+      if (tp.type === 'breathing' && tp.settings) {
+        const s = tp.settings[tp.settingsIndex ?? 0];
+        if (s) {
+          total += (s.inhale + s.holdIn + s.exhale + s.holdOut) * s.rounds;
         }
       } else if (tp.type === 'antisaccade') {
         total += (tp.antisaccadeConfig?.totalTrials ?? 20) * 2.3;

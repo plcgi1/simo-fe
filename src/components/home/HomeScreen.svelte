@@ -5,28 +5,22 @@
   import { antisaccadeStore } from '../../stores/antisaccadeStore.svelte';
   import { trainingStore } from '../../stores/trainingStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
-  import { fetchBreathingPractices, fetchTrainings } from '../../services/api';
-  import type { BreathingPractice } from '../../types/breathing';
+  import { fetchTrainings } from '../../services/api';
   import type { Training } from '../../types/training';
   import SimonTask from './SimonTask.svelte';
   import SimonResult from './SimonResult.svelte';
   import AntisaccadeTask from './AntisaccadeTask.svelte';
   import AntisaccadeResult from './AntisaccadeResult.svelte';
-  import BreathingLauncher from './BreathingLauncher.svelte';
   import BreathingTimer from './BreathingTimer.svelte';
   import TrainingLauncher from './TrainingLauncher.svelte';
   import TrainingDetail from './TrainingDetail.svelte';
   import TrainingRunner from './TrainingRunner.svelte';
 
   let trainings = $state<Training[]>([]);
-  let practices = $state<BreathingPractice[]>([]);
 
   onMount(async () => {
     try {
-      [trainings, practices] = await Promise.all([
-        fetchTrainings(),
-        fetchBreathingPractices(),
-      ]);
+      trainings = await fetchTrainings();
     } catch (e) {
       console.error('[HomeScreen] error loading data:', e);
     }
@@ -96,7 +90,7 @@
       </button>
 
       <!-- Trainings -->
-      <TrainingLauncher {trainings} {practices} />
+      <TrainingLauncher {trainings} />
     </div>
   </div>
 {/if}
