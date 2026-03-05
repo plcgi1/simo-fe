@@ -66,7 +66,7 @@ function createBreathingStore() {
         return;
       }
 
-      phaseTimeRemaining = Math.max(0, phaseTimeRemaining - 1);
+      phaseTimeRemaining = Math.max(0, phaseTimeRemaining - 0.05);
 
       if (phaseTimeRemaining <= 0) {
         advancePhase();
@@ -243,7 +243,7 @@ function createBreathingStore() {
         return;
       }
 
-      phaseTimeRemaining = Math.max(0, phaseTimeRemaining - 1);
+      phaseTimeRemaining = Math.max(0, phaseTimeRemaining - 0.05);
 
       if (phaseTimeRemaining <= 0) {
         advancePhase();

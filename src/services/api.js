@@ -59,3 +59,12 @@ export async function submitTrainingResult(payload) {
 export async function fetchSimonHistory(limit = 50) {
   return apiFetch(`/statistics/simon-history?limit=${limit}`);
 }
+
+/**
+ * Получить сводную статистику пользователя
+ * @param {number} [weeks=8]
+ * @returns {Promise<{ totalSessions: number, weeklyProgress: Array, bestByType: object, currentStreak: number, longestStreak: number, brainLevel: number, totalXp: number }>}
+ */
+export async function fetchStatsSummary(weeks = 8) {
+  return apiFetch(`/statistics/summary?weeks=${weeks}`);
+}

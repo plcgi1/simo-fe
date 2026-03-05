@@ -3,20 +3,29 @@
   import { simonTaskStore } from '../../stores/simonTaskStore.svelte';
   import { breathingStore } from '../../stores/breathingStore.svelte';
   import { antisaccadeStore } from '../../stores/antisaccadeStore.svelte';
+  import { reactionTimeStore } from '../../stores/reactionTimeStore.svelte';
   import { trainingStore } from '../../stores/trainingStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
+  import { userProfile } from '../../stores/user.svelte.js';
   import { fetchTrainings } from '../../services/api';
   import type { Training } from '../../types/training';
   import SimonTask from './SimonTask.svelte';
   import SimonResult from './SimonResult.svelte';
   import AntisaccadeTask from './AntisaccadeTask.svelte';
   import AntisaccadeResult from './AntisaccadeResult.svelte';
+  import ReactionTimeTask from './ReactionTimeTask.svelte';
+  import ReactionTimeResult from './ReactionTimeResult.svelte';
   import BreathingTimer from './BreathingTimer.svelte';
   import TrainingLauncher from './TrainingLauncher.svelte';
   import TrainingDetail from './TrainingDetail.svelte';
   import TrainingRunner from './TrainingRunner.svelte';
+  import StreakBadge from './StreakBadge.svelte';
+  import BrainLevel from './BrainLevel.svelte';
+  import ShareCard from './ShareCard.svelte';
 
   let trainings = $state<Training[]>([]);
+  let showShareCard = $state(false);
+  let shareData = $state<any>(null);
 
   onMount(async () => {
     try {
@@ -30,6 +39,7 @@
   const simonPhase = $derived(simonTaskStore.phase);
   const breathingPhase = $derived(breathingStore.sessionPhase);
   const antisaccadePhase = $derived(antisaccadeStore.phase);
+  const reactionTimePhase = $derived(reactionTimeStore.phase);
   const trainingPhase = $derived(trainingStore.phase);
 
   const showTraining = $derived(trainingStore.isActive);
@@ -42,15 +52,42 @@
     !showTraining && !showTrainingDetail && (antisaccadePhase === 'fixation' || antisaccadePhase === 'stimulus' || antisaccadePhase === 'feedback')
   );
   const showAntisaccadeResult = $derived(!showTraining && !showTrainingDetail && antisaccadePhase === 'finished');
+  const showReactionTimeTask = $derived(
+    !showTraining && !showTrainingDetail && (reactionTimePhase === 'waiting' || reactionTimePhase === 'ready' || reactionTimePhase === 'tooEarly' || reactionTimePhase === 'result')
+  );
+  const showReactionTimeResult = $derived(!showTraining && !showTrainingDetail && reactionTimePhase === 'finished');
   const showBreathingTimer = $derived(
     !showTraining && !showTrainingDetail && (breathingPhase === 'active' || breathingPhase === 'paused' || breathingPhase === 'completed')
   );
 
-   function handleStartSimon() {
+  let profile: any = $state(null);
+  userProfile.subscribe((v: any) => { profile = v; });
+
+  function handleStartSimon() {
     simonTaskStore.startSession();
   }
- 
+
+  function handleStartReactionTime() {
+    reactionTimeStore.startSession();
+  }
+
+  function handleShare() {
+    shareData = {
+      type: 'reactionTime',
+      result: reactionTimeStore.sessionResult,
+    };
+    showShareCard = true;
+  }
+
+  function closeShare() {
+    showShareCard = false;
+    shareData = null;
+  }
 </script>
+
+{#if showShareCard && shareData}
+  <ShareCard data={shareData} onClose={closeShare} />
+{/if}
 
 {#if showTraining}
   <TrainingRunner />
@@ -58,10 +95,14 @@
   <SimonTask />
 {:else if showAntisaccadeTask}
   <AntisaccadeTask />
+{:else if showReactionTimeTask}
+  <ReactionTimeTask />
 {:else if showSimonResult}
   <SimonResult />
 {:else if showAntisaccadeResult}
   <AntisaccadeResult />
+{:else if showReactionTimeResult}
+  <ReactionTimeResult onShare={handleShare} />
 {:else if showBreathingTimer}
   <BreathingTimer />
 {:else if showTrainingDetail}
@@ -77,7 +118,21 @@
         <p class="subtitle">{t.home.subtitle}</p>
       </div>
 
-       <!-- Simon Task card -->
+      <!-- Gamification bar -->
+      {#if profile}
+        <div class="gamification-bar">
+          <StreakBadge
+            currentStreak={profile.currentStreak ?? 0}
+            lastActivityDate={profile.lastActivityDate}
+          />
+          <BrainLevel
+            level={profile.brainLevel ?? 1}
+            totalXp={profile.totalXp ?? 0}
+          />
+        </div>
+      {/if}
+
+      <!-- Simon Task card -->
       <button class="simon-card" onclick={handleStartSimon}>
         <div class="simon-visual">
           <div class="simon-circle"></div>
@@ -86,7 +141,19 @@
           <h2 class="simon-title">{t.home.simonTitle}</h2>
           <p class="simon-desc">{t.home.simonDesc}</p>
         </div>
-        <div class="simon-start">▶</div>
+        <div class="simon-start">&#x25B6;</div>
+      </button>
+
+      <!-- Reaction Time card -->
+      <button class="rt-card" onclick={handleStartReactionTime}>
+        <div class="rt-visual">
+          <div class="rt-circle"></div>
+        </div>
+        <div class="rt-info">
+          <h2 class="rt-title">{t.home.reactionTimeTitle}</h2>
+          <p class="rt-desc">{t.home.reactionTimeDesc}</p>
+        </div>
+        <div class="rt-start">&#x25B6;</div>
       </button>
 
       <!-- Trainings -->
@@ -145,7 +212,15 @@
     margin: 0;
   }
 
-  .simon-card,  .test-training-card {
+  /* Gamification bar */
+  .gamification-bar {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  /* Simon card */
+  .simon-card, .rt-card {
     display: flex;
     align-items: center;
     gap: 16px;
@@ -165,60 +240,9 @@
     pointer-events: auto;
   }
 
-  .simon-card:active, .test-training-card:active {
+  .simon-card:active, .rt-card:active {
     background: rgba(255, 255, 255, 0.08);
     transform: scale(0.98);
-  }
-
-  .test-training-container {
-    margin-bottom: 24px;
-  }
-
-  .test-visual {
-    width: 56px;
-    height: 56px;
-    border-radius: 16px;
-    background: rgba(255, 153, 0, 0.1);
-    border: 1px solid rgba(255, 153, 0, 0.2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .test-circle {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: #ff9900;
-    box-shadow: 0 0 20px rgba(255, 153, 0, 0.5);
-  }
-
-  .test-info {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .test-title {
-    font-size: 17px;
-    font-weight: 600;
-    color: white;
-    margin-bottom: 4px;
-  }
-
-  .test-desc {
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.5);
-    margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .test-start {
-    font-size: 24px;
-    color: rgba(255, 255, 255, 0.5);
-    font-weight: 600;
   }
 
   .simon-visual {
@@ -241,34 +265,63 @@
     box-shadow: 0 0 20px rgba(0, 230, 138, 0.5);
   }
 
-  .simon-info {
+  .simon-info, .rt-info {
     flex: 1;
     min-width: 0;
   }
 
-  .simon-title {
+  .simon-title, .rt-title {
     font-size: 17px;
     font-weight: 600;
     margin: 0 0 4px;
   }
 
-  .simon-desc {
+  .simon-desc, .rt-desc {
     font-size: 12px;
     color: rgba(255, 255, 255, 0.5);
     margin: 0;
     line-height: 1.4;
   }
 
-  .simon-start {
+  .simon-start, .rt-start {
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #64ccff, #7877c6);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 16px;
     flex-shrink: 0;
+  }
+
+  .simon-start {
+    background: linear-gradient(135deg, #64ccff, #7877c6);
     box-shadow: 0 4px 20px rgba(100, 204, 255, 0.3);
+  }
+
+  /* Reaction Time card */
+  .rt-visual {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: rgba(46, 204, 113, 0.1);
+    border: 1px solid rgba(46, 204, 113, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .rt-circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #2ecc71;
+    box-shadow: 0 0 20px rgba(46, 204, 113, 0.5);
+  }
+
+  .rt-start {
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
+    box-shadow: 0 4px 20px rgba(46, 204, 113, 0.3);
   }
 </style>

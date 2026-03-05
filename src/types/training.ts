@@ -1,7 +1,7 @@
 import type { BreathingPractice } from './breathing';
 import type { AntisaccadeConfig } from './antisaccade';
 
-export type PracticeType = 'breathing' | 'antisaccade' | 'simon' | 'timerDivider' | 'text' | 'textImages';
+export type PracticeType = 'breathing' | 'antisaccade' | 'simon' | 'reactionTime' | 'timerDivider' | 'text' | 'textImages';
 
 export interface TrainingPractice {
   type: PracticeType;
@@ -56,6 +56,10 @@ export function getTrainingEstimatedSeconds(training: Training, practices: Breat
     } else if (tp.type === 'simon') {
       const simonTrials = tp.antisaccadeConfig?.totalTrials ?? 20;
       total += simonTrials * 2.3;
+    } else if (tp.type === 'reactionTime') {
+      // ~4s avg wait + tap per trial
+      const rtTrials = 5;
+      total += rtTrials * 4;
     }
   }
   return total;

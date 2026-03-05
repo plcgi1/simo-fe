@@ -1,16 +1,12 @@
 <script lang="ts">
   import { breathingStore } from '../../stores/breathingStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
+  import BreathingVisual from './BreathingVisual.svelte';
   import type { BreathingPhase } from '../../types/breathing';
 
-  // Prop: указывает что мы в режиме тренировки (не показываем кнопку "Готово")
   let { inTraining = false, onClose }: { inTraining?: boolean; onClose?: () => void } = $props();
 
-  const RADIUS = 110;
-  const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-
   const t = $derived(localeStore.t);
-  const dashOffset = $derived(CIRCUMFERENCE * (1 - breathingStore.progress));
   const displayTime = $derived(Math.ceil(breathingStore.phaseTimeRemaining));
   const sessionPhase = $derived(breathingStore.sessionPhase);
   const currentRound = $derived(breathingStore.currentRound);
@@ -29,15 +25,6 @@
   });
   const phaseLabel = $derived(phaseLabels[currentPhase]);
 
-  const phaseColors: Record<BreathingPhase, string> = {
-    inhale: '#64ccff',
-    holdIn: '#7877c6',
-    exhale: '#4488ff',
-    holdOut: '#666666',
-  };
-
-  const strokeColor = $derived(phaseColors[currentPhase] ?? '#64ccff');
-
   function handlePauseResume() {
     if (sessionPhase === 'active') {
       breathingStore.pause();
@@ -53,65 +40,46 @@
 </script>
 
 <div class="breathing-timer">
-  <div class="timer-header">
-    <h2 class="timer-title">{practiceName}</h2>
-    <button class="close-btn" onclick={handleStop}>✕</button>
-  </div>
-
-  <div class="timer-body">
-    {#if sessionPhase === 'completed'}
-      <div class="completed">
-        <div class="completed-icon">✓</div>
-        <h3 class="completed-title">{t.breathing.completed}</h3>
-        <p class="completed-text">{totalRounds} {t.breathing.roundsCompleted}</p>
-        {#if !inTraining}
-          <button class="btn btn-primary" onclick={handleStop}>{t.breathing.done}</button>
-        {/if}
-      </div>
-    {:else}
-      <div class="circle-container">
-        <svg viewBox="0 0 250 250" class="timer-svg">
-          <circle
-            cx="125" cy="125" r={RADIUS}
-            fill="none"
-            stroke="rgba(255,255,255,0.08)"
-            stroke-width="8"
-          />
-          <circle
-            cx="125" cy="125" r={RADIUS}
-            fill="none"
-            stroke={strokeColor}
-            stroke-width="8"
-            stroke-linecap="round"
-            stroke-dasharray={CIRCUMFERENCE}
-            stroke-dashoffset={dashOffset}
-            transform="rotate(-90 125 125)"
-            class="progress-circle"
-          />
-        </svg>
-        <div class="circle-content">
-          <span class="phase-label" style="color: {strokeColor}">{phaseLabel}</span>
-          <span class="countdown">{displayTime}</span>
-        </div>
-      </div>
-
+  {#if sessionPhase === 'completed'}
+    <div class="timer-header">
+      <h2 class="timer-title">{practiceName}</h2>
+      <button class="close-btn" onclick={handleStop}>✕</button>
+    </div>
+    <div class="completed">
+      <div class="completed-icon">✓</div>
+      <h3 class="completed-title">{t.breathing.completed}</h3>
+      <p class="completed-text">{totalRounds} {t.breathing.roundsCompleted}</p>
+      {#if !inTraining}
+        <button class="btn btn-primary" onclick={handleStop}>{t.breathing.done}</button>
+      {/if}
+    </div>
+  {:else}
+    <BreathingVisual
+      progress={breathingStore.progress}
+      phase={currentPhase}
+      phaseLabel={phaseLabel}
+      currentTime={displayTime}
+      currentRound={currentRound + 1}
+      totalRounds={totalRounds}
+      {practiceName}
+    />
+    
+    <div class="controls-overlay">
       {#if totalSettingsCount > 1}
         <div class="level-info">
           {t.breathing.level} {currentSettingsIndex + 1} {t.breathing.roundOf} {totalSettingsCount}
         </div>
       {/if}
-
-      <div class="round-info">
-        {t.breathing.round} {currentRound + 1} {t.breathing.roundOf} {totalRounds}
-      </div>
-
-      <div class="controls">
-        <button class="btn btn-control" onclick={handlePauseResume}>
-          {sessionPhase === 'paused' ? `▶ ${t.breathing.resume}` : `⏸ ${t.breathing.pause}`}
-        </button>
-      </div>
-    {/if}
-  </div>
+      
+      <button class="btn btn-control" onclick={handlePauseResume}>
+        {sessionPhase === 'paused' ? `▶ ${t.breathing.resume}` : `⏸ ${t.breathing.pause}`}
+      </button>
+      
+      <button class="btn btn-stop" onclick={handleStop}>
+        ✕ {t.breathing.done}
+      </button>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -126,10 +94,15 @@
   }
 
   .timer-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 16px 20px;
+    z-index: 10;
   }
 
   .timer-title {
@@ -156,70 +129,22 @@
     justify-content: center;
   }
 
-  .timer-body {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    gap: 32px;
-  }
-
-  .circle-container {
-    position: relative;
-    width: 250px;
-    height: 250px;
-  }
-
-  .timer-svg {
-    width: 100%;
-    height: 100%;
-  }
-
-  .progress-circle {
-    transition: stroke-dashoffset 1.05s linear, stroke 0.5s ease;
-  }
-
-  .circle-content {
+  .controls-overlay {
     position: absolute;
-    inset: 0;
+    bottom: 40px;
+    left: 0;
+    right: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 4px;
-  }
-
-  .phase-label {
-    font-size: 16px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    transition: color 0.5s ease;
-  }
-
-  .countdown {
-    font-size: 56px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: white;
+    gap: 16px;
+    padding: 20px;
   }
 
   .level-info {
     font-size: 13px;
     font-weight: 600;
     color: rgba(100, 204, 255, 0.6);
-  }
-
-  .round-info {
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.4);
-  }
-
-  .controls {
-    display: flex;
-    gap: 12px;
   }
 
   .btn {
@@ -245,14 +170,23 @@
     border: 1px solid rgba(255, 255, 255, 0.15);
   }
 
+  .btn-stop {
+    background: transparent;
+    color: rgba(255, 255, 255, 0.4);
+    font-size: 13px;
+    padding: 10px 20px;
+  }
+
   .btn:active {
     transform: scale(0.97);
   }
 
   .completed {
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 16px;
   }
 

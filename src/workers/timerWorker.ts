@@ -5,7 +5,7 @@ self.onmessage = (e: MessageEvent) => {
     if (intervalId) clearInterval(intervalId);
     intervalId = setInterval(() => {
       self.postMessage('tick');
-    }, 1000);
+    }, 50);
   } else if (e.data === 'stop') {
     if (intervalId) clearInterval(intervalId);
     intervalId = null;

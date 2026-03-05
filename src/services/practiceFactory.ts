@@ -2,6 +2,7 @@ import type { PracticeType, TrainingPractice } from '../types/training';
 import { breathingStore } from '../stores/breathingStore.svelte';
 import { antisaccadeStore } from '../stores/antisaccadeStore.svelte';
 import { simonTaskStore } from '../stores/simonTaskStore.svelte';
+import { reactionTimeStore } from '../stores/reactionTimeStore.svelte';
 
 /**
  * Общий интерфейс для выполнения практик
@@ -117,6 +118,33 @@ class SimonExecutor implements PracticeExecutor {
 }
 
 /**
+ * Executor для теста времени реакции
+ */
+class ReactionTimeExecutor implements PracticeExecutor {
+  async start(_practice: TrainingPractice, onComplete?: (result: Record<string, any>) => void) {
+    reactionTimeStore.startSession().then(() => {
+      if (reactionTimeStore.phase === 'finished' && onComplete) {
+        const rt = reactionTimeStore.sessionResult;
+        reactionTimeStore.reset();
+        onComplete({ type: 'reactionTime', reactionTime: rt });
+      }
+    });
+  }
+
+  stop() {
+    reactionTimeStore.stop();
+  }
+
+  reset() {
+    reactionTimeStore.reset();
+  }
+
+  getPhase() {
+    return reactionTimeStore.phase;
+  }
+}
+
+/**
  * Executor для timerDivider (обратный отсчёт между практиками)
  * UI-компонент TimerDivider.svelte сам управляет countdown
  */
@@ -141,6 +169,7 @@ const EXECUTORS: Record<PracticeType, PracticeExecutor | null> = {
   breathing: new BreathingExecutor(),
   antisaccade: new AntisaccadeExecutor(),
   simon: new SimonExecutor(),
+  reactionTime: new ReactionTimeExecutor(),
   timerDivider: new TimerDividerExecutor(),
   text: null,      // TODO
   textImages: null, // TODO

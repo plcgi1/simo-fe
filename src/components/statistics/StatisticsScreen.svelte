@@ -1,13 +1,15 @@
 <script lang="ts">
   import { localeStore } from '../../stores/localeStore.svelte';
   import { userProfile } from '../../stores/user.svelte.js';
-  import { fetchSimonHistory } from '../../services/api';
+  import { fetchSimonHistory, fetchStatsSummary } from '../../services/api';
   import { calculateCognitiveAge } from '../../utils/cognitiveAge';
   import { onMount } from 'svelte';
   import FocusHeatmap from './FocusHeatmap.svelte';
   import TrendChart from './TrendChart.svelte';
   import SessionHistory from './SessionHistory.svelte';
   import PremiumOverlay from './PremiumOverlay.svelte';
+  import StreakBadge from '../home/StreakBadge.svelte';
+  import BrainLevel from '../home/BrainLevel.svelte';
   import type { HistoryEntry } from '../../types/statistics';
 
   // Transform history into heatmap sessions
@@ -30,11 +32,16 @@
   const isFree = $derived(!$userProfile || $userProfile.paymentStatus === 'free');
 
   let history = $state<HistoryEntry[]>([]);
+  let summary = $state<any>(null);
   let loaded = $state(false);
 
   onMount(() => {
-    fetchSimonHistory().then(data => {
-      history = data;
+    Promise.all([
+      fetchSimonHistory(),
+      fetchStatsSummary().catch(() => null),
+    ]).then(([histData, summData]) => {
+      history = histData;
+      summary = summData;
       loaded = true;
     });
   });
@@ -137,6 +144,24 @@
         <p class="placeholder-text">{t.stats.noData}</p>
       </div>
     {:else if latest}
+      <!-- Gamification summary -->
+      {#if summary}
+        <div class="gamification-row">
+          <StreakBadge
+            currentStreak={summary.currentStreak ?? 0}
+            lastActivityDate={null}
+          />
+          <BrainLevel
+            level={summary.brainLevel ?? 1}
+            totalXp={summary.totalXp ?? 0}
+          />
+        </div>
+        <div class="sessions-counter">
+          <span class="sessions-value">{summary.totalSessions}</span>
+          <span class="sessions-label">{t.stats.sessions}</span>
+        </div>
+      {/if}
+
       <!-- Biological Clock Dial -->
       <div class="dial-card">
         <svg viewBox="0 0 240 160" class="dial-svg">
@@ -415,5 +440,35 @@
     font-size: 11px;
     color: rgba(255, 255, 255, 0.35);
     flex-shrink: 0;
+  }
+
+  /* Gamification row */
+  .gamification-row {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .sessions-counter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    padding: 10px 16px;
+  }
+
+  .sessions-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: white;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sessions-label {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.4);
   }
 </style>
