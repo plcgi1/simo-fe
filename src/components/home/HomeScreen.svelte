@@ -4,6 +4,7 @@
   import { breathingStore } from '../../stores/breathingStore.svelte';
   import { antisaccadeStore } from '../../stores/antisaccadeStore.svelte';
   import { reactionTimeStore } from '../../stores/reactionTimeStore.svelte';
+  import { stroopStore } from '../../stores/stroopStore.svelte';
   import { trainingStore } from '../../stores/trainingStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
   import { userProfile } from '../../stores/user.svelte.js';
@@ -15,6 +16,8 @@
   import AntisaccadeResult from './AntisaccadeResult.svelte';
   import ReactionTimeTask from './ReactionTimeTask.svelte';
   import ReactionTimeResult from './ReactionTimeResult.svelte';
+  import StroopTask from './StroopTask.svelte';
+  import StroopResult from './StroopResult.svelte';
   import BreathingTimer from './BreathingTimer.svelte';
   import TrainingLauncher from './TrainingLauncher.svelte';
   import TrainingDetail from './TrainingDetail.svelte';
@@ -40,6 +43,7 @@
   const breathingPhase = $derived(breathingStore.sessionPhase);
   const antisaccadePhase = $derived(antisaccadeStore.phase);
   const reactionTimePhase = $derived(reactionTimeStore.phase);
+  const stroopPhase = $derived(stroopStore.phase);
   const trainingPhase = $derived(trainingStore.phase);
 
   const showTraining = $derived(trainingStore.isActive);
@@ -56,6 +60,10 @@
     !showTraining && !showTrainingDetail && (reactionTimePhase === 'waiting' || reactionTimePhase === 'ready' || reactionTimePhase === 'tooEarly' || reactionTimePhase === 'result')
   );
   const showReactionTimeResult = $derived(!showTraining && !showTrainingDetail && reactionTimePhase === 'finished');
+  const showStroopTask = $derived(
+    !showTraining && !showTrainingDetail && (stroopPhase === 'instruction' || stroopPhase === 'isi' || stroopPhase === 'stimulus' || stroopPhase === 'feedback')
+  );
+  const showStroopResult = $derived(!showTraining && !showTrainingDetail && stroopPhase === 'finished');
   const showBreathingTimer = $derived(
     !showTraining && !showTrainingDetail && (breathingPhase === 'active' || breathingPhase === 'paused' || breathingPhase === 'completed')
   );
@@ -65,6 +73,10 @@
 
   function handleStartSimon() {
     simonTaskStore.startSession();
+  }
+
+  function handleStartStroop() {
+    stroopStore.startSession();
   }
 
   function handleStartReactionTime() {
@@ -95,12 +107,16 @@
   <SimonTask />
 {:else if showAntisaccadeTask}
   <AntisaccadeTask />
+{:else if showStroopTask}
+  <StroopTask />
 {:else if showReactionTimeTask}
   <ReactionTimeTask />
 {:else if showSimonResult}
   <SimonResult />
 {:else if showAntisaccadeResult}
   <AntisaccadeResult />
+{:else if showStroopResult}
+  <StroopResult />
 {:else if showReactionTimeResult}
   <ReactionTimeResult onShare={handleShare} />
 {:else if showBreathingTimer}
@@ -142,6 +158,21 @@
           <p class="simon-desc">{t.home.simonDesc}</p>
         </div>
         <div class="simon-start">&#x25B6;</div>
+      </button>
+
+      <!-- Stroop Test card -->
+      <button class="stroop-card" onclick={handleStartStroop}>
+        <div class="stroop-visual">
+          <svg width="28" height="28" viewBox="0 0 28 28">
+            <circle cx="14" cy="14" r="13" fill="#38A169" />
+            <circle cx="14" cy="14" r="6" fill="#E53E3E" />
+          </svg>
+        </div>
+        <div class="stroop-info">
+          <h2 class="stroop-title">{t.home.stroopTitle}</h2>
+          <p class="stroop-desc">{t.home.stroopDesc}</p>
+        </div>
+        <div class="stroop-start">&#x25B6;</div>
       </button>
 
       <!-- Reaction Time card -->
@@ -220,7 +251,7 @@
   }
 
   /* Simon card */
-  .simon-card, .rt-card {
+  .simon-card, .rt-card, .stroop-card {
     display: flex;
     align-items: center;
     gap: 16px;
@@ -240,7 +271,7 @@
     pointer-events: auto;
   }
 
-  .simon-card:active, .rt-card:active {
+  .simon-card:active, .rt-card:active, .stroop-card:active {
     background: rgba(255, 255, 255, 0.08);
     transform: scale(0.98);
   }
@@ -265,25 +296,25 @@
     box-shadow: 0 0 20px rgba(0, 230, 138, 0.5);
   }
 
-  .simon-info, .rt-info {
+  .simon-info, .rt-info, .stroop-info {
     flex: 1;
     min-width: 0;
   }
 
-  .simon-title, .rt-title {
+  .simon-title, .rt-title, .stroop-title {
     font-size: 17px;
     font-weight: 600;
     margin: 0 0 4px;
   }
 
-  .simon-desc, .rt-desc {
+  .simon-desc, .rt-desc, .stroop-desc {
     font-size: 12px;
     color: rgba(255, 255, 255, 0.5);
     margin: 0;
     line-height: 1.4;
   }
 
-  .simon-start, .rt-start {
+  .simon-start, .rt-start, .stroop-start {
     width: 44px;
     height: 44px;
     border-radius: 50%;
@@ -297,6 +328,24 @@
   .simon-start {
     background: linear-gradient(135deg, #64ccff, #7877c6);
     box-shadow: 0 4px 20px rgba(100, 204, 255, 0.3);
+  }
+
+  /* Stroop card */
+  .stroop-visual {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: rgba(56, 161, 105, 0.1);
+    border: 1px solid rgba(56, 161, 105, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .stroop-start {
+    background: linear-gradient(135deg, #38A169, #319795);
+    box-shadow: 0 4px 20px rgba(56, 161, 105, 0.3);
   }
 
   /* Reaction Time card */

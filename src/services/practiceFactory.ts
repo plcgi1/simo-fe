@@ -3,6 +3,7 @@ import { breathingStore } from '../stores/breathingStore.svelte';
 import { antisaccadeStore } from '../stores/antisaccadeStore.svelte';
 import { simonTaskStore } from '../stores/simonTaskStore.svelte';
 import { reactionTimeStore } from '../stores/reactionTimeStore.svelte';
+import { stroopStore } from '../stores/stroopStore.svelte';
 
 /**
  * Общий интерфейс для выполнения практик
@@ -145,6 +146,45 @@ class ReactionTimeExecutor implements PracticeExecutor {
 }
 
 /**
+ * Executor для теста Струпа
+ */
+class StroopExecutor implements PracticeExecutor {
+  async start(practice: TrainingPractice, onComplete?: (result: Record<string, any>) => void) {
+    const config = practice.stroopConfig ?? {};
+    stroopStore.startSession(config).then(() => {
+      // startSession only sets instruction phase, actual completion is after runTrials
+    });
+    // Watch for finished phase
+    const checkFinished = setInterval(() => {
+      if (stroopStore.phase === 'finished') {
+        clearInterval(checkFinished);
+        if (onComplete) {
+          onComplete({
+            type: 'stroop',
+            stroop: stroopStore.sessionResult,
+          });
+        }
+      }
+      if (stroopStore.phase === 'idle') {
+        clearInterval(checkFinished);
+      }
+    }, 200);
+  }
+
+  stop() {
+    stroopStore.stop();
+  }
+
+  reset() {
+    stroopStore.reset();
+  }
+
+  getPhase() {
+    return stroopStore.phase;
+  }
+}
+
+/**
  * Executor для timerDivider (обратный отсчёт между практиками)
  * UI-компонент TimerDivider.svelte сам управляет countdown
  */
@@ -170,6 +210,7 @@ const EXECUTORS: Record<PracticeType, PracticeExecutor | null> = {
   antisaccade: new AntisaccadeExecutor(),
   simon: new SimonExecutor(),
   reactionTime: new ReactionTimeExecutor(),
+  stroop: new StroopExecutor(),
   timerDivider: new TimerDividerExecutor(),
   text: null,      // TODO
   textImages: null, // TODO

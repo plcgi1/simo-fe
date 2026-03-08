@@ -1,11 +1,17 @@
 <script lang="ts">
   import { reactionTimeStore } from '../../stores/reactionTimeStore.svelte';
   import { localeStore } from '../../stores/localeStore.svelte';
+  import { getInsight, type Insight } from '../../insights/insightEngine';
+  import InsightBlock from './InsightBlock.svelte';
 
   let { onShare }: { onShare?: () => void } = $props();
 
   const t = $derived(localeStore.t);
   const result = $derived(reactionTimeStore.sessionResult);
+  const insight = $derived.by((): Insight | null => {
+    if (!result) return null;
+    return getInsight(result, localeStore.locale);
+  });
 
   function handleRetry() {
     reactionTimeStore.reset();
@@ -66,6 +72,10 @@
         <span class="stat-label">{t.reactionTime.falseStarts}</span>
       </div>
     </div>
+
+    {#if insight}
+      <InsightBlock {insight} />
+    {/if}
 
     <div class="actions">
       <button class="btn btn-primary" onclick={handleRetry}>{t.result.retry}</button>

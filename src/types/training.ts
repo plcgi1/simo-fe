@@ -1,7 +1,8 @@
 import type { BreathingPractice } from './breathing';
 import type { AntisaccadeConfig } from './antisaccade';
+import type { StroopSessionConfig } from './stroop';
 
-export type PracticeType = 'breathing' | 'antisaccade' | 'simon' | 'reactionTime' | 'timerDivider' | 'text' | 'textImages';
+export type PracticeType = 'breathing' | 'antisaccade' | 'simon' | 'reactionTime' | 'timerDivider' | 'stroop' | 'text' | 'textImages';
 
 export interface TrainingPractice {
   type: PracticeType;
@@ -9,6 +10,7 @@ export interface TrainingPractice {
   breathingSlug?: string;
   settingsIndex?: number;
   antisaccadeConfig?: Partial<AntisaccadeConfig>;
+  stroopConfig?: Partial<StroopSessionConfig>;
   seconds?: number;
   name?: { i18n: { en: string; ru: string } };
   description?: { i18n: { en: string; ru: string } };
@@ -56,6 +58,9 @@ export function getTrainingEstimatedSeconds(training: Training, practices: Breat
     } else if (tp.type === 'simon') {
       const simonTrials = tp.antisaccadeConfig?.totalTrials ?? 20;
       total += simonTrials * 2.3;
+    } else if (tp.type === 'stroop') {
+      const stroopTrials = tp.stroopConfig?.totalTrials ?? 20;
+      total += stroopTrials * 3.5;
     } else if (tp.type === 'reactionTime') {
       // ~4s avg wait + tap per trial
       const rtTrials = 5;
